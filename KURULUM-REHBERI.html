@@ -61,6 +61,13 @@ th{background:#F7F7F3}
 <h2>Bu sürümdeki yenilikler</h2>
 <table>
 <tr><th>Özellik</th><th>Nerede, nasıl</th></tr>
+<tr><td>Dönem kilidi <small>1.0.5</small></td><td><b>Ayarlar → Veri Güvenliği</b>. KDV beyannamesini verdiğiniz ayı kilitleyin; o tarih ve öncesindeki satış ve alış faturaları, irsaliyeler, kasa-banka hareketleri, harcamalar ve stok hareketleri eklenemez, değiştirilemez, silinemez. Kural sunucuda da uygulanır. Kilidi yalnızca yönetici açar.</td></tr>
+<tr><td>Silinenler kutusu <small>1.0.5</small></td><td>Silinen her kayıt 30 gün <b>Ayarlar → Silinenler Kutusu</b>'nda saklanır; yönetici tek tıkla geri alır. Süre dolunca ekleriyle birlikte kalıcı olarak silinir.</td></tr>
+<tr><td>İşlem geçmişi <small>1.0.5</small></td><td><b>Ayarlar → İşlem Geçmişi</b>: kimin neyi ne zaman eklediği, değiştirdiği (eski → yeni değer) ve sildiği. Her kaydın düzenleme ekranında <b>Geçmiş</b> düğmesi o kaydın geçmişini gösterir. Kayıtlar değiştirilemez; yalnızca yönetici görür.</td></tr>
+<tr><td>Otomatik yedek <small>1.0.5</small></td><td>Windows programı, yönetici hesabıyla açıkken her gün tüm verinin yedeğini <b>Belgeler\MaxWell Yedekler</b> klasörüne kaydeder; fiş ve fatura ekleri de <b>Ekler</b> alt klasörüne bir kez kopyalanır. Son 30 gün ve her ayın ilk yedeği saklanır. Klasörü OneDrive veya Google Drive klasörünüz olarak değiştirirseniz yedekler buluta da gider.</td></tr>
+<tr><td>Muhasebeci paketi <small>1.0.5</small></td><td><b>Raporlar → Muhasebeci Paketi</b>: ayı seçip <b>Paketi indir</b>. Tek ZIP dosyasında Excel listeleri (özet, satış, alış, harcama, KDV özeti, Ba, Bs, kasa-banka), fişlerin resimli PDF'i ve alış faturalarının asılları. Kontrol listesi eksik fiş görseli, eksik vergi numarası gibi konuları gösterir.</td></tr>
+<tr><td>Ba-Bs formları <small>1.0.5</small></td><td><b>Raporlar → Ba-Bs Formları</b>: bir firmayla ayda KDV hariç 5.000 TL'yi (değiştirilebilir) aşan alım ve satışlar. e-Fatura, e-Arşiv gibi elektronik belgeler 2021 Temmuz'dan beri bildirime dahil edilmediği için listeye girmez. Excel olarak indirilir.</td></tr>
+<tr><td>Yeni mobil arayüz <small>1.0.5</small></td><td>Telefonda alt menü (Özet, Satış, Servis, Gider, Menü), her ekranda sağ altta ana işlem düğmesi, kart görünümünde listeler, alttan açılan formlar. Belge düzenlerken alt çubukta Form / Önizleme, Kaydet ve diğer işlemler. Tema seçimi telefonda sağ üstteki baş harflerinize dokununca açılan menüde.</td></tr>
 <tr><td>Teknik servis raporu</td><td><b>Teknik Servis → Servis Raporları</b>. Müşteri, servis yeri ve saati, cihaz (marka, model, seri no), bildirilen arıza, tespit, yapılan işlemler, kullanılan parça ve işçilik, fotoğraflar, teknisyen ve müşteri imzası (parmakla) tek raporda. Yazdırılır, PDF alınır, tek tıkla faturaya çevrilir. Kullanılan parçalar stoktan düşer. Teknisyenlere yalnızca bu bölümü açmak için kullanıcı yetkilerinde <b>Teknisyen</b> hazır ayarını kullanın.</td></tr>
 <tr><td>TCMB kurları</td><td>Döviz kurları TCMB'den otomatik alınır (döviz satış kuru) ve Güncel Durum ekranında görünür; elle girmeniz gerekmez. İsterseniz <b>Şirket ve Fatura Şablonu → Döviz kurları</b>'ndan kapatıp elle girebilirsiniz.</td></tr>
 <tr><td>Tema</td><td>Üst çubuktaki yarım daire simgesi: <b>Otomatik</b> (cihazın ayarını izler), <b>Aydınlık</b>, <b>Karanlık</b>. Seçim her cihazda ayrı saklanır.</td></tr>
@@ -185,8 +192,8 @@ th{background:#F7F7F3}
 <tr><td>Giderler</td><td>Tedarikçiler, Alış Faturaları (stoğa girer), Harcama ve Fişler (kira, elektrik, yakıt, yemek…), Çalışanlar (maaş tahakkuku, avans, masraf ve ödemeler).</td></tr>
 <tr><td>Nakit Yönetimi</td><td>TL/USD/EUR kasalar, banka hesapları, tahsilat-ödeme, virman, POS komisyonu, alınan/verilen çek ve senetlerin vade ve durumu.</td></tr>
 <tr><td>Stok ve Depo</td><td>Ürün ve hizmetler, stok hareketleri, kritik stok uyarısı, depolar arası transfer, irsaliyeler.</td></tr>
-<tr><td>Raporlar</td><td>KDV raporu (hesaplanan − indirilecek, devreden), Kâr / Zarar, cari hesap ekstresi ve mutabakat mektubu (yazdır / PDF).</td></tr>
-<tr><td>Ayarlar</td><td>Şirket bilgileri ve fatura şablonu, kullanıcı yetkilendirme, e-Dönüşüm bilgileri, yedek alma / geri yükleme.</td></tr>
+<tr><td>Raporlar</td><td>KDV raporu (hesaplanan − indirilecek, devreden), Kâr / Zarar, cari hesap ekstresi ve mutabakat mektubu (yazdır / PDF), muhasebeci ay sonu paketi, Ba-Bs formları.</td></tr>
+<tr><td>Ayarlar</td><td>Şirket bilgileri ve fatura şablonu, kullanıcı yetkilendirme, e-Dönüşüm bilgileri, veri güvenliği (dönem kilidi, yedek), işlem geçmişi, silinenler kutusu.</td></tr>
 </table>
 </section>
 
@@ -209,7 +216,8 @@ th{background:#F7F7F3}
 <li><b>Beni hatırla:</b> işaretliyse program kapatılıp açıldığında oturum açık kalır; değilse program kapanınca oturum da kapanır.</li>
 <li><b>Hesap kapatma:</b> Kullanıcı Yetkilendirme'de “Hesap aktif” işaretini kaldırmak, kişinin tüm cihazlardaki oturumunu kapatır.</li>
 <li><b>Şifresini unutan kullanıcı:</b> e-postayla giriş yapıyorsa “Şifremi unuttum”u kullanır. Kullanıcı adıyla giriş yapanların şifresi sıfırlanamaz; yönetici hesabı pasif yapıp yeni kullanıcı adıyla hesap açar.</li>
-<li><b>Yedek:</b> Ayda bir <b>Şirket ve Fatura Şablonu → Yedekleme → Yedeği indir</b> ile tüm verilerin dosyasını alıp saklayın.</li>
+<li><b>Yedek:</b> Windows programı her gün otomatik yedek alır (<b>Ayarlar → Veri Güvenliği</b>). Windows programını kullanmıyorsanız ayda bir aynı yerden <b>Yedeği indir</b> ile tüm verilerin dosyasını alıp saklayın.</li>
+<li><b>Dönem kilidi ve işlem geçmişi:</b> kilitli dönemdeki kayıtlar ve işlem geçmişi sunucu kurallarıyla korunur; uygulamanın eski bir sürümü de bunları değiştiremez.</li>
 </ul>
 </section>
 

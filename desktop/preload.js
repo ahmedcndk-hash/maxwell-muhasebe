@@ -15,5 +15,12 @@ contextBridge.exposeInMainWorld('MWDesktop', {
   getPrefs: () => ipcRenderer.invoke('mw:prefs-get'),
   setPrefs: (p) => ipcRenderer.invoke('mw:prefs-set', p),
   tcmb: () => ipcRenderer.invoke('mw:tcmb'),
+  bkInfo: () => ipcRenderer.invoke('mw:bk-info'),
+  bkSave: (m) => ipcRenderer.invoke('mw:bk-save', { date: String(m && m.date || ''), json: String(m && m.json || '') }),
+  bkHas: (ids) => ipcRenderer.invoke('mw:bk-has', Array.isArray(ids) ? ids.map(String) : []),
+  bkFile: (m) => ipcRenderer.invoke('mw:bk-file', { id: String(m && m.id || ''), name: String(m && m.name || ''), b64: String(m && m.b64 || '') }),
+  bkOpen: () => ipcRenderer.invoke('mw:bk-open'),
+  bkChoose: () => ipcRenderer.invoke('mw:bk-choose'),
+  bkAuto: (on) => ipcRenderer.invoke('mw:bk-auto', !!on),
   show: () => ipcRenderer.send('mw:show')
 });

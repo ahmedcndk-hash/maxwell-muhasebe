@@ -140,6 +140,65 @@ ipcMain.handle('mw:tcmb', async () => {
 });
 ipcMain.handle('mw:prefs-set', (_e, p) => writePrefs(p || {}));
 
+// ----- otomatik yedek: günlük veri dosyası + ekler (yalnızca yönetici hesabında, sayfa tetikler) -----
+const BK_NAME = /^MaxWell-Yedek-(\d{4})-(\d{2})-(\d{2})\.json$/;
+function bkDir() { const p = readPrefs(); return p.backupDir && typeof p.backupDir === 'string' ? p.backupDir : path.join(app.getPath('documents'), 'MaxWell Yedekler'); }
+function bkList(dir) {
+  try {
+    return fs.readdirSync(dir).filter((f) => BK_NAME.test(f)).map((f) => {
+      const st = fs.statSync(path.join(dir, f));
+      return { name: f, size: st.size, mtime: st.mtimeMs };
+    }).sort((a, b) => b.name.localeCompare(a.name));
+  } catch (e) { return []; }
+}
+function bkInfo() {
+  const dir = bkDir();
+  let att = 0;
+  try { att = fs.readdirSync(path.join(dir, 'Ekler')).length; } catch (e) { att = 0; }
+  return { dir, files: bkList(dir), auto: readPrefs().autoBackup !== false, att };
+}
+// Son 30 günlük yedek ve her ayın ilk yedeği (24 ay) saklanır.
+function bkPrune(dir) {
+  const files = bkList(dir), keep = new Set(files.slice(0, 30).map((f) => f.name)), firstOfMonth = {};
+  for (const f of files) { const m = BK_NAME.exec(f.name); const k = m[1] + '-' + m[2]; if (!firstOfMonth[k] || f.name < firstOfMonth[k]) firstOfMonth[k] = f.name; }
+  Object.keys(firstOfMonth).sort().reverse().slice(0, 24).forEach((k) => keep.add(firstOfMonth[k]));
+  for (const f of files) if (!keep.has(f.name)) { try { fs.unlinkSync(path.join(dir, f.name)); } catch (e) { /* bir sonraki sefer */ } }
+}
+const safeSeg = (s, n) => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n) || 'ek';
+ipcMain.handle('mw:bk-info', () => bkInfo());
+ipcMain.handle('mw:bk-save', (_e, m) => {
+  const date = String(m && m.date || ''), json = String(m && m.json || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !json.startsWith('{')) throw new Error('Geçersiz yedek');
+  const dir = bkDir();
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `MaxWell-Yedek-${date}.json`), tmp = file + '.tmp';
+  fs.writeFileSync(tmp, json, 'utf8');
+  fs.renameSync(tmp, file);
+  bkPrune(dir);
+  return bkInfo();
+});
+ipcMain.handle('mw:bk-has', (_e, ids) => {
+  const dir = path.join(bkDir(), 'Ekler');
+  let have = new Set();
+  try { have = new Set(fs.readdirSync(dir).map((f) => f.split('__')[0])); } catch (e) { /* klasör yok */ }
+  return (Array.isArray(ids) ? ids : []).map(String).filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id) && !have.has(id));
+});
+ipcMain.handle('mw:bk-file', (_e, m) => {
+  const id = String(m && m.id || '');
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new Error('Geçersiz ek');
+  const dir = path.join(bkDir(), 'Ekler');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${id}__${safeSeg(m.name, 80)}`), Buffer.from(String(m.b64 || ''), 'base64'));
+  return true;
+});
+ipcMain.handle('mw:bk-open', () => { const dir = bkDir(); fs.mkdirSync(dir, { recursive: true }); return shell.openPath(dir); });
+ipcMain.handle('mw:bk-choose', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Yedek klasörünü seçin', defaultPath: bkDir(), properties: ['openDirectory', 'createDirectory'] });
+  if (!r.canceled && r.filePaths && r.filePaths[0]) writePrefs({ backupDir: r.filePaths[0] });
+  return bkInfo();
+});
+ipcMain.handle('mw:bk-auto', (_e, on) => { writePrefs({ autoBackup: !!on }); return bkInfo(); });
+
 async function createWindow(hidden) {
   let port;
   try { ({ port } = await start(ROOT, PORT)); }

@@ -6,6 +6,9 @@ rules_version = '2';
 // Okuma: aktif her kullanıcı (özet ekranı ve raporlar tüm hareketlerden hesaplanır).
 // Yazma: kullanıcının o bölümde "Düzenler" yetkisi olmalı. Yönetici her şeyi yapar.
 // Personel kayıtları yalnızca "Çalışanlar" yetkisi olanlara görünür.
+// Dönem kilidi: Ayarlar'daki kilit tarihi ve öncesindeki faturalar, irsaliyeler, kasa-banka
+// hareketleri ve stok hareketleri eklenemez, değiştirilemez, silinemez (yalnızca yönetici kilidi açar).
+// İşlem geçmişi değiştirilemez; silinen kayıtlar 30 gün silinenler kutusunda saklanır.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -17,6 +20,12 @@ service cloud.firestore {
     function can(m) { return isAdmin() || (isMember() && lvl(m) == 'edit'); }
     function sees(m) { return isAdmin() || (isMember() && lvl(m) in ['view', 'edit']); }
     function setupDone() { return exists(/databases/$(database)/documents/meta/setup); }
+
+    // Dönem kilidi
+    function settingsPath() { return /databases/$(database)/documents/settings/company; }
+    function lockD() { return exists(settingsPath()) ? get(settingsPath()).data.get('lockDate', '') : ''; }
+    function openRec(d) { return lockD() == '' || d.get('date', '') > lockD(); }
+    function openDoc(d) { return !(d.get('kind', '') in ['sale', 'purchase', 'dispatch']) || openRec(d); }
 
     // Belge türü → yetki bölümü
     function docMod(k) { return k == 'purchase' ? 'purchases' : (k == 'dispatch' ? 'stock' : (k == 'service' ? 'service' : 'sales')); }
@@ -41,6 +50,12 @@ service cloud.firestore {
       allow read, write: if isMember();
     }
 
+    // Son otomatik yedeğin bilgisi (Windows programı yazar)
+    match /meta/backup {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
     // Kullanıcılar: yönetici yönetir; herkes yalnızca kendi şifre ve giriş tarihini günceller
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
@@ -63,15 +78,18 @@ service cloud.firestore {
     // Şirket bilgileri, fatura şablonu, e-Dönüşüm ayarları
     match /settings/{doc} {
       allow read: if isMember();
-      allow write: if can('settings');
+      allow create, delete: if can('settings');
+      allow update: if can('settings')
+                    && (isAdmin() || request.resource.data.get('lockDate', '') == resource.data.get('lockDate', ''));
     }
 
     // Satış, alış faturaları, teklif, sipariş, irsaliye, teknik servis raporu
     match /docs/{id} {
       allow read: if isMember();
-      allow create: if can(docMod(request.resource.data.kind));
-      allow update: if can(docMod(resource.data.kind)) && can(docMod(request.resource.data.kind));
-      allow delete: if can(docMod(resource.data.kind));
+      allow create: if can(docMod(request.resource.data.kind)) && openDoc(request.resource.data);
+      allow update: if can(docMod(resource.data.kind)) && can(docMod(request.resource.data.kind))
+                    && openDoc(resource.data) && openDoc(request.resource.data);
+      allow delete: if can(docMod(resource.data.kind)) && openDoc(resource.data);
     }
 
     // Müşteri ve tedarikçi cari kartları
@@ -83,9 +101,10 @@ service cloud.firestore {
     // Tahsilat, ödeme, harcama, virman, maaş hareketleri
     match /txns/{id} {
       allow read: if isMember();
-      allow create: if txnOk(request.resource.data.kind);
-      allow update: if txnOk(resource.data.kind) && txnOk(request.resource.data.kind);
-      allow delete: if txnOk(resource.data.kind);
+      allow create: if txnOk(request.resource.data.kind) && openRec(request.resource.data);
+      allow update: if txnOk(resource.data.kind) && txnOk(request.resource.data.kind)
+                    && openRec(resource.data) && openRec(request.resource.data);
+      allow delete: if txnOk(resource.data.kind) && openRec(resource.data);
     }
 
     // Kasa ve banka hesapları, çek ve senetler
@@ -109,7 +128,9 @@ service cloud.firestore {
     }
     match /stock/{id} {
       allow read: if isMember();
-      allow write: if can('stock');
+      allow create: if can('stock') && openRec(request.resource.data);
+      allow update: if can('stock') && openRec(resource.data) && openRec(request.resource.data);
+      allow delete: if can('stock') && openRec(resource.data);
     }
 
     // Belge ekleri (fiş fotoğrafları, fatura PDF/XML): parça parça saklanır
@@ -122,6 +143,20 @@ service cloud.firestore {
       allow read: if isMember();
       allow create: if isMember() && request.resource.data.by == request.auth.uid && request.resource.data.d.size() <= 750000;
       allow delete: if isAdmin() || (isMember() && resource.data.by == request.auth.uid) || can('purchases') || can('cash');
+    }
+
+    // İşlem geçmişi: herkes yalnızca kendi adına satır ekler, yalnızca yönetici okur, kimse değiştiremez
+    match /audit/{id} {
+      allow read: if isAdmin();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.at == request.time;
+      allow delete: if isAdmin() && resource.data.at < request.time - duration.value(730, 'd');
+    }
+
+    // Silinenler kutusu: silinen kayıt burada 30 gün saklanır; yönetici geri alır veya kalıcı siler
+    match /trash/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isMember() && request.resource.data.uid == request.auth.uid;
     }
 
     // Çalışanlar (maaş bilgisi içerir)

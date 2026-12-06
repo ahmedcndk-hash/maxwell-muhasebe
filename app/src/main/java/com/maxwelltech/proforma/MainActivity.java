@@ -396,8 +396,10 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     private void applyBars(boolean dark) {
         int bar = dark ? 0xFF111111 : 0xFFF3F4F0;
+        // Alt sistem çubuğu, uygulamanın alt menüsüyle aynı renkte olsun
+        int nav = dark ? 0xFF1A1A19 : (Build.VERSION.SDK_INT >= 26 ? 0xFFFFFFFF : 0xFF202020);
         getWindow().setStatusBarColor(bar);
-        getWindow().setNavigationBarColor(bar);
+        getWindow().setNavigationBarColor(nav);
         View d = getWindow().getDecorView();
         int f = d.getSystemUiVisibility();
         int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
