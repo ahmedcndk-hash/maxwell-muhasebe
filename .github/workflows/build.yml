@@ -1,0 +1,136 @@
+name: APK, Windows ve web sürümü
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    env:
+      HAS_OWN_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kütüphaneleri uygulamanın içine indir
+        run: bash scripts/fetch-libs.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Kendi imza anahtarınız (isteğe bağlı)
+        if: env.HAS_OWN_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > signing/own.keystore
+          printf "storeFile=signing/own.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$KEYSTORE_PASSWORD" "${KEY_ALIAS:-maxwell}" "$KEYSTORE_PASSWORD" > keystore.properties
+
+      - name: APK oluştur
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: APK dosyasını adlandır
+        run: cp app/build/outputs/apk/release/app-release.apk MaxWell-OnMuhasebe.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: MaxWell-OnMuhasebe.apk
+
+      - name: Web sürümünü hazırla
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/src/main/assets/www
+
+  windows:
+    name: Windows kurulum dosyası
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kütüphaneleri uygulamanın içine indir
+        run: bash scripts/fetch-libs.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Masaüstü uygulamasını oluştur
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          rm -rf www && cp -r ../app/src/main/assets/www ./www
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/dist/MaxWell-OnMuhasebe-Kurulum.exe
+
+  release:
+    name: Releases sayfasında yayınla
+    needs: [ android, windows ]
+    if: ${{ always() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - run: ls -la out
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: MaxWell Ön Muhasebe 1.0.${{ github.run_number }}
+          body: |
+            **Telefon (Android):** MaxWell-OnMuhasebe.apk dosyasını telefona indirip kurun.
+            **Bilgisayar (Windows):** MaxWell-OnMuhasebe-Kurulum.exe dosyasını indirip çalıştırın.
+            Tüm cihazlar aynı hesap ve aynı verilerle çalışır.
+          files: |
+            out/MaxWell-OnMuhasebe.apk
+            out/MaxWell-OnMuhasebe-Kurulum.exe
+          fail_on_unmatched_files: false
+          make_latest: true
+
+  web:
+    name: Web sürümü (GitHub Pages)
+    needs: android
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
