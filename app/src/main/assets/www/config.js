@@ -3,7 +3,7 @@
 // aşağıdaki tırnakların içine yapıştırın. Boş bırakırsanız uygulama ilk açılışta
 // bu bilgiyi sizden ister (o zaman her cihazda bir kez girmeniz gerekir).
 window.MAXWELL_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAcnjn6zLJ2nyJ-nXCHTB5Txks57_WFBjE",
+  apiKey: "AIzaSyAcnjn6zlJ2myJ-nXCHTB5Ixks57_WfBjE",
 authDomain: "maxwell-muhasebe.firebaseapp.com",
 projectId: "maxwell-muhasebe",
 storageBucket: "maxwell-muhasebe.firebasestorage.app",
