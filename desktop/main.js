@@ -1,27 +1,61 @@
 // MaxWell Ön Muhasebe — Windows masaüstü uygulaması (Electron)
 // Telefon uygulaması ve web sürümüyle aynı arayüzü ve aynı Firebase veritabanını kullanır.
+// Kapatınca sistem tepsisinde çalışmaya devam eder; böylece hatırlatma bildirimleri zamanında gelir.
+// Yeni sürümler GitHub Releases'tan kendiliğinden indirilir ve yeniden başlatınca kurulur.
 'use strict';
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, Tray, Notification, nativeTheme, shell, dialog, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { start } = require('./server');
+
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); } catch (e) { autoUpdater = null; }
 
 const TITLE = 'MaxWell Ön Muhasebe';
 const PORT = 47815;
 const ROOT = app.isPackaged
   ? path.join(process.resourcesPath, 'www')
   : path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'www');
+const ICON = path.join(__dirname, 'icon.png');
+const TRAY_ICON = path.join(__dirname, 'tray.png');
+const PREFS_FILE = () => path.join(app.getPath('userData'), 'tercihler.json');
+const DEF_PREFS = { closeToTray: true, openAtLogin: true, trayHintShown: false };
 
 let win = null;
+let tray = null;
 let origin = '';
+let quitting = false;
+let updState = { state: '', version: '', percent: 0 };
+
+function readPrefs() {
+  try { return { ...DEF_PREFS, ...JSON.parse(fs.readFileSync(PREFS_FILE(), 'utf8')) }; } catch (e) { return { ...DEF_PREFS }; }
+}
+function writePrefs(p) {
+  const next = { ...readPrefs(), ...p };
+  try { fs.writeFileSync(PREFS_FILE(), JSON.stringify(next, null, 1)); } catch (e) { /* yazılamazsa varsayılanlar kullanılır */ }
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!next.openAtLogin, args: ['--hidden'] });
+  return next;
+}
 
 function isExternal(url) { return /^(https?:|mailto:|tel:)/i.test(url) && !url.startsWith(origin + '/'); }
+
+function showWin() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function send(ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
+
+function quitApp() { quitting = true; app.quit(); }
 
 function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Dosya', submenu: [
       { label: 'Yenile', accelerator: 'F5', click: () => win && win.reload() },
       { type: 'separator' },
-      { label: 'Çıkış', role: 'quit' }
+      { label: 'Programı kapat', accelerator: 'Ctrl+Q', click: quitApp }
     ] },
     { label: 'Düzen', submenu: [
       { role: 'undo', label: 'Geri al' }, { role: 'redo', label: 'Yinele' }, { type: 'separator' },
@@ -35,12 +69,72 @@ function buildMenu() {
       { role: 'toggleDevTools', label: 'Geliştirici araçları' }
     ] },
     { label: 'Yardım', submenu: [
+      { label: 'Güncellemeleri denetle', click: () => checkUpdates(true) },
+      { type: 'separator' },
       { label: 'Sürüm ' + app.getVersion(), enabled: false }
     ] }
   ]));
 }
 
-async function createWindow() {
+function buildTray() {
+  try {
+    tray = new Tray(fs.existsSync(TRAY_ICON) ? TRAY_ICON : ICON);
+  } catch (e) { tray = null; return; }
+  tray.setToolTip(TITLE);
+  const prefs = readPrefs();
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Aç', click: showWin },
+    { label: 'Güncellemeleri denetle', click: () => checkUpdates(true) },
+    { type: 'separator' },
+    { label: 'Windows açılınca başlat', type: 'checkbox', checked: !!prefs.openAtLogin, click: (i) => writePrefs({ openAtLogin: i.checked }) },
+    { label: 'Kapatınca tepside çalışsın', type: 'checkbox', checked: !!prefs.closeToTray, click: (i) => writePrefs({ closeToTray: i.checked }) },
+    { type: 'separator' },
+    { label: 'Programı kapat', click: quitApp }
+  ]));
+  tray.on('click', showWin);
+}
+
+function notify(title, body, route) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title: title || TITLE, body: body || '', icon: ICON });
+  n.on('click', () => { showWin(); if (route) send('mw:route', route); });
+  n.show();
+}
+
+// ----- otomatik güncelleme (GitHub Releases) -----
+function setupUpdater() {
+  if (!autoUpdater || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (i) => { updState = { state: 'progress', version: i.version, percent: 0 }; send('mw:update', updState); });
+  autoUpdater.on('download-progress', (p) => { updState = { ...updState, state: 'progress', percent: p.percent || 0 }; send('mw:update', updState); });
+  autoUpdater.on('update-downloaded', (i) => {
+    updState = { state: 'ready', version: i.version, percent: 100 };
+    send('mw:update', updState);
+    notify('Güncelleme hazır', `MaxWell Ön Muhasebe ${i.version} indirildi. Yeniden başlattığınızda kurulacak.`, 'appver');
+  });
+  autoUpdater.on('update-not-available', () => { updState = { state: '', version: '', percent: 0 }; send('mw:update', updState); });
+  autoUpdater.on('error', () => { updState = { ...updState, state: updState.state === 'ready' ? 'ready' : '' }; send('mw:update', updState); });
+  setTimeout(() => checkUpdates(false), 15000);
+  setInterval(() => checkUpdates(false), 3 * 60 * 60 * 1000);
+}
+function checkUpdates(manual) {
+  if (!autoUpdater || !app.isPackaged) {
+    if (manual) dialog.showMessageBox({ type: 'info', title: TITLE, message: 'Otomatik güncelleme yalnızca kurulu programda çalışır.' });
+    return;
+  }
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+
+ipcMain.on('mw:notify', (_e, m) => notify(m.title, m.body, m.route));
+ipcMain.on('mw:theme', (_e, p) => { nativeTheme.themeSource = p === 'light' || p === 'dark' ? p : 'system'; if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#111111' : '#ECEDEA'); });
+ipcMain.on('mw:update-check', () => checkUpdates(false));
+ipcMain.on('mw:update-install', () => { if (autoUpdater && updState.state === 'ready') { quitting = true; autoUpdater.quitAndInstall(false, true); } });
+ipcMain.on('mw:show', showWin);
+ipcMain.handle('mw:prefs-get', () => readPrefs());
+ipcMain.handle('mw:prefs-set', (_e, p) => writePrefs(p || {}));
+
+async function createWindow(hidden) {
   let port;
   try { ({ port } = await start(ROOT, PORT)); }
   catch (e) {
@@ -52,12 +146,17 @@ async function createWindow() {
 
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1024, minHeight: 640,
-    title: TITLE, backgroundColor: '#202020', show: false, autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    title: TITLE, icon: ICON, show: false, autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111111' : '#ECEDEA',
+    webPreferences: {
+      contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
+      preload: path.join(__dirname, 'preload.js'),
+      additionalArguments: ['--mw-version=' + app.getVersion()]
+    }
   });
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { if (!hidden) { win.maximize(); win.show(); } });
 
-  // Bağlantılar (ör. entegratör portalı) varsayılan tarayıcıda açılır.
+  // Bağlantılar (ör. entegratör portalı, güncelleme indirme) varsayılan tarayıcıda açılır.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternal(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -66,14 +165,26 @@ async function createWindow() {
     if (!url.startsWith(origin + '/')) { e.preventDefault(); if (isExternal(url)) shell.openExternal(url); }
   });
 
-  // Kaydedilmemiş belge varken pencere kapatılırsa sor.
+  // Kaydedilmemiş belge varken program kapatılırsa sor.
   win.webContents.on('will-prevent-unload', (e) => {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'question', title: TITLE, buttons: ['Kaydetmeden çık', 'Vazgeç'], defaultId: 1, cancelId: 1,
       message: 'Kaydedilmemiş değişiklikler var.',
       detail: 'Kaydetmeden çıkarsanız belgede yaptığınız son değişiklikler kaybolur.'
     });
-    if (choice === 0) e.preventDefault();
+    if (choice === 0) e.preventDefault(); else quitting = false;
+  });
+
+  // Pencere kapatılınca tepside çalışmaya devam et (hatırlatmalar için).
+  win.on('close', (e) => {
+    if (quitting || !tray || !readPrefs().closeToTray) return;
+    e.preventDefault();
+    win.hide();
+    const p = readPrefs();
+    if (!p.trayHintShown) {
+      notify(TITLE, 'Program arka planda çalışmaya devam ediyor; hatırlatmalar gelmeye devam edecek. Tamamen kapatmak için saatin yanındaki simgeye sağ tıklayın.');
+      writePrefs({ trayHintShown: true });
+    }
   });
 
   win.on('page-title-updated', (e) => e.preventDefault());
@@ -86,9 +197,14 @@ app.setAppUserModelId('com.maxwelltech.onmuhasebe');
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+  app.on('second-instance', showWin);
+  app.whenReady().then(() => {
+    buildMenu();
+    buildTray();
+    if (app.isPackaged && !fs.existsSync(PREFS_FILE())) writePrefs({});
+    createWindow(process.argv.includes('--hidden'));
+    setupUpdater();
   });
-  app.whenReady().then(() => { buildMenu(); createWindow(); });
-  app.on('window-all-closed', () => app.quit());
+  app.on('before-quit', () => { quitting = true; });
+  app.on('window-all-closed', () => { if (!tray) app.quit(); });
 }

@@ -26,6 +26,9 @@
     "files": [
       "main.js",
       "server.js",
+      "preload.js",
+      "icon.png",
+      "tray.png",
       "package.json"
     ],
     "extraResources": [
@@ -57,5 +60,8 @@
       ],
       "language": "1055"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }

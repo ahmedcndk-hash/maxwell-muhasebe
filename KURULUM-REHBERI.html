@@ -19,6 +19,7 @@ h2 small{font-size:14px;color:var(--m);font-weight:normal}
 ol{padding-left:22px;margin:12px 0 0}
 li{margin:0 0 10px}
 code,kbd{background:#F1F1EC;border:1px solid var(--l);border-radius:5px;padding:1px 6px;font-size:14px;word-break:break-all}
+.hint{color:#696964;font-size:14px}
 .note{background:#FFF8C5;border-left:4px solid #E6D500;padding:10px 14px;border-radius:6px;margin:12px 0 0;font-size:15px}
 .warn{background:#FBE9E7;border-left:4px solid #C62828;padding:10px 14px;border-radius:6px;margin:12px 0 0;font-size:15px}
 .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
@@ -33,7 +34,7 @@ th{background:#F7F7F3}
 </head>
 
 <body>
-<header><div><h1>MaxWell Ön Muhasebe — Kurulum Rehberi</h1><p>Windows masaüstü programı, Android uygulaması (APK) ve web sürümü. Hepsi aynı bulut veritabanını ve aynı kullanıcı hesaplarını kullanır. Kurulum bir kez yapılır, yaklaşık 30–40 dakika sürer.</p></div></header>
+<header><div><h1>MaxWell Ön Muhasebe — Kurulum Rehberi</h1><p>Windows masaüstü programı, Android uygulaması (APK) ve web sürümü. Hepsi aynı bulut veritabanını ve aynı kullanıcı hesaplarını kullanır. Daha önce kurduysanız doğrudan “bu sürüme geçiş” bölümüne gidin. Kurulum bir kez yapılır, yaklaşık 30–40 dakika sürer.</p></div></header>
 <main>
 
 <section>
@@ -44,6 +45,31 @@ th{background:#F7F7F3}
 <div><b>Bilgisayar ve telefonlar</b>Aynı kullanıcı adı ve şifreyle hangi cihazdan girilirse girilsin aynı veriler anında görünür. İnternet kesilirse son veriler görünmeye devam eder.</div>
 </div>
 <p class="note">Pakette iki parça var: GitHub'a yükleyeceğiniz <code>MaxWellProforma</code> klasörü ve yalnızca sizde kalacak <code>kase.png</code>. Proje klasöründe T.C. kimlik numarası, şifre veya kaşe görseli <b>bulunmaz</b>; bunlar uygulamaya giriş yaptıktan sonra eklenir ve yalnızca giriş yapan kullanıcılar görebilir.</p>
+</section>
+
+<section>
+<h2>Kurulumu zaten yaptıysanız: bu sürüme geçiş <small>~15 dk</small></h2>
+<p>Firebase ve GitHub kurulumunu daha önce yaptıysanız yalnızca şu üç adım gerekir. Verileriniz ve kullanıcılarınız olduğu gibi kalır.</p>
+<ol>
+<li><b>Güvenlik kurallarını yenileyin.</b> Firebase konsolu → <b>Firestore Database</b> → <b>Kurallar</b>. Kutudaki her şeyi silin, paketteki yeni <code>firestore.rules</code>'un tamamını yapıştırıp <b>Yayınla</b>'ya basın. (Fiş ve fatura ekleri için yeni izinler var; bu adım atlanırsa ekler kaydedilemez.)</li>
+<li><b>Dosyaları GitHub'a yükleyin.</b> Deponuzda <b>Add file</b> → <b>Upload files</b>. <code>MaxWellProforma</code> klasörünün <b>içindeki her şeyi</b> sürükleyip <b>Commit changes</b>'e basın. Aynı adlı dosyalar yenileriyle değişir.<br><span class="hint">Bu pakette <code>config.js</code> yok; GitHub'daki mevcut bağlantı ayarınız korunur.</span></li>
+<li><b>Yeni sürümü bir kez elle kurun.</b> Actions'taki iş yeşil ✓ olunca Releases sayfasından yeni <code>.exe</code>'yi ve <code>.apk</code>'yı indirip eskisinin üzerine kurun. Bundan sonraki sürümleri Windows programı kendisi indirir; telefon da bildirimle haber verir.</li>
+</ol>
+</section>
+
+<section>
+<h2>Bu sürümdeki yenilikler</h2>
+<table>
+<tr><th>Özellik</th><th>Nerede, nasıl</th></tr>
+<tr><td>Tema</td><td>Üst çubuktaki yarım daire simgesi: <b>Otomatik</b> (cihazın ayarını izler), <b>Aydınlık</b>, <b>Karanlık</b>. Seçim her cihazda ayrı saklanır.</td></tr>
+<tr><td>Faturadan otomatik alış faturası</td><td><b>Giderler → Alış Faturaları → PDF / XML’den oku</b>. Gelen e-Fatura veya e-Arşiv PDF'ini seçin (bilgisayarda sürükleyip bırakabilirsiniz). Satıcı, VKN, fatura no, tarih, ETTN ve kalemler tek tek doldurulur; tedarikçi kayıtlı değilse cari kart açılır, ürün kartıyla eşleşen kalemler stoğa girer. Birden fazla dosya seçerseniz hepsi bir listede gösterilir ve tek tuşla kaydedilir. Aynı fatura ikinci kez yüklenirse uyarır. Orijinal dosya faturaya eklenir.</td></tr>
+<tr><td>Fişten otomatik harcama</td><td><b>Giderler → Harcama ve Fişler → Fiş fotoğrafı çek</b> (telefonda kamerayı açar) ya da <b>Fiş / PDF yükle</b> (galeriden birden fazla fiş). Firma, tarih, fiş no, toplam, KDV ve kalemler okunur; gider türü tahmin edilir (akaryakıt → Yakıt, lokanta → Yemek gibi). Kaydetmeden önce fişle karşılaştırın. Fotoğraf küçültülerek harcamaya eklenir.</td></tr>
+<tr><td>Fişleri toplu PDF</td><td>Harcama ve Fişler'de dönemi seçin (ör. Ekim) → <b>Fişleri PDF indir</b>. İlk sayfada döküm ve gider türü toplamları, sonraki sayfalarda her fişin görseli bilgileriyle birlikte yer alır.</td></tr>
+<tr><td>Bildirimler</td><td>Üst çubuktaki zil: vadesi geçen ve yaklaşan ödemeler, tahsilatlar, çek/senet vadeleri, maaş günü, mali mühür süresi, kontör ve yeni sürüm. Telefonda ve Windows'ta uygulama kapalıyken de bildirim gelir. Kaç gün önce ve saat kaçta haber verileceğini zil → <b>Ayarlar</b>'dan seçin. Maaş günü için <b>Şirket ve Fatura Şablonu → Maaş ödeme günü</b>'nü doldurun.</td></tr>
+<tr><td>Güncellemeler</td><td>Yeni sürüm yayınlandığında her cihazda uyarı çıkar. Windows programı güncellemeyi arka planda indirir, “Yeniden başlat ve kur” ile kurulur. Telefonda “Güncelle” APK'yı indirir, dosyaya dokunup kurarsınız. <b>Ayarlar → Sürüm ve Bildirimler</b>'den yönetici bir sürümü <b>zorunlu</b> yapabilir; eski sürümdeki cihazlar güncellenmeden açılmaz.</td></tr>
+</table>
+<p class="note"><b>Okuma ile ilgili bilmeniz gerekenler:</b> Okuma cihazın içinde yapılır; belgeleriniz başka bir hizmete gönderilmez. Yazı tanıma bileşeni ilk kullanımda internetten bir kez indirilir (birkaç MB). En doğru sonuç e-Fatura XML dosyasıyla, sonra e-Fatura / e-Arşiv PDF'iyle alınır. Fiş fotoğrafında başarı fotoğrafa bağlıdır: fişi düz bir zemine koyun, iyi ışıkta, tamamı kadraja girecek şekilde dik çekin. Okunan bilgileri her zaman kontrol edip öyle kaydedin.</p>
+<p class="note"><b>Saklama alanı:</b> Fiş ve fatura ekleri Firebase veritabanında saklanır. Ücretsiz planın 1 GB alanı yaklaşık 4–5 bin fiş fotoğrafına yeter. Firebase konsolu → Firestore → <b>Kullanım</b>'dan takip edebilirsiniz.</p>
 </section>
 
 <section>
@@ -80,7 +106,7 @@ th{background:#F7F7F3}
 <li>Firebase'de sol üstteki ⚙ (dişli) → <b>Proje ayarları</b> → <b>Genel</b> sekmesi.</li>
 <li>Alttaki “Uygulamalarınız” bölümünde <b>&lt;/&gt;</b> (Web) simgesine basın. Takma ad: <code>MaxWell Ön Muhasebe</code>. “Firebase Hosting” kutusunu <b>işaretlemeyin</b>. <b>Uygulamayı kaydet</b>.</li>
 <li>Ekranda <code>const firebaseConfig = { apiKey: "...", ... }</code> görünür. Bu değerleri kopyalayın.</li>
-<li><code>MaxWellProforma/app/src/main/assets/www/config.js</code> dosyasını Not Defteri ile açın ve her değeri karşılığındaki boş tırnakların içine yapıştırıp kaydedin.</li>
+<li><code>MaxWellProforma/app/src/main/assets/www/config.ornek.js</code> dosyasını Not Defteri ile açın, her değeri karşılığındaki boş tırnakların içine yapıştırın. <b>Dosya → Farklı kaydet</b> ile, “Kayıt türü” <b>Tüm dosyalar</b> seçiliyken aynı klasöre <code>config.js</code> adıyla kaydedin.</li>
 </ol>
 <p class="note">Bu bilgiler gizli değildir; Google bunları herkese açık kullanılacak şekilde tasarlar. Verilerinizi koruyan şey 3. adımdaki kurallar ve kullanıcı şifreleridir. Bu adımı atlarsanız uygulama ilk açılışta bu bilgiyi ister, ancak o zaman her cihazda bir kez yapıştırmanız gerekir.</p>
 </section>
@@ -196,7 +222,11 @@ th{background:#F7F7F3}
 <section>
 <h2>Güncelleme ve sorunlar</h2>
 <ul>
-<li>GitHub'daki bir dosyayı değiştirdiğinizde programlar yeniden oluşur ve “Releases” sayfasında yeni sürüm yayınlanır. Yeni <code>.exe</code> veya <code>.apk</code>'yı eskisinin üzerine kurmak yeterlidir; veriler bulutta olduğu için hiçbir şey kaybolmaz.</li>
+<li>GitHub'daki bir dosyayı değiştirdiğinizde programlar yeniden oluşur ve “Releases” sayfasında yeni sürüm yayınlanır. Windows programı yeni sürümü kendisi indirir; telefonda bildirimdeki “Güncelle” ile APK eskisinin üzerine kurulur. Veriler bulutta olduğu için hiçbir şey kaybolmaz.</li>
+<li><b>Ek kaydedilemedi</b>: Firestore kuralları eski; paketteki <code>firestore.rules</code>'u yeniden yayınlayın.</li>
+<li><b>Telefonda bildirim gelmiyor</b>: Telefon ayarları → Uygulamalar → MaxWell → Bildirimler açık olmalı. Bazı telefonlarda (Xiaomi, Huawei, Oppo) ayrıca “Pil tasarrufu → Kısıtlama yok” seçilmelidir.</li>
+<li><b>Windows'ta bildirim gelmiyor</b>: Program pencere kapatılınca saatin yanındaki simgede çalışmaya devam eder; simgeye sağ tıklayıp “Kapatınca tepside çalışsın” işaretli olmalı.</li>
+<li><b>Fiş okunamadı / yanlış okundu</b>: Daha aydınlık, düz ve yakın bir fotoğraf deneyin; ya da bilgileri elle düzeltip kaydedin (fotoğraf yine eklenir).</li>
 <li><b>“Yetki hatası”</b>: 3. adımdaki kurallar yayınlanmamış veya eski kurallar duruyor; paketteki <code>firestore.rules</code>'u yeniden yapıştırıp yayınlayın.</li>
 <li><b>Yönetici olmayan bir kullanıcı “Yetki hatası … kaydedilemedi” görüyorsa</b>: o bölümde “Düzenler” yetkisi yok; Kullanıcı Yetkilendirme'den verin.</li>
 <li><b>“E-posta/Şifre giriş yöntemi açılmamış”</b>: 2. adım eksik.</li>

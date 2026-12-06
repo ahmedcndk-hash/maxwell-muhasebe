@@ -112,6 +112,18 @@ service cloud.firestore {
       allow write: if can('stock');
     }
 
+    // Belge ekleri (fiş fotoğrafları, fatura PDF/XML): parça parça saklanır
+    match /files/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin() || (isMember() && resource.data.by == request.auth.uid) || can('purchases') || can('cash');
+    }
+    match /fileparts/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.by == request.auth.uid && request.resource.data.d.size() <= 750000;
+      allow delete: if isAdmin() || (isMember() && resource.data.by == request.auth.uid) || can('purchases') || can('cash');
+    }
+
     // Çalışanlar (maaş bilgisi içerir)
     match /employees/{id} {
       allow read: if sees('staff');

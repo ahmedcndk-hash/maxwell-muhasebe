@@ -399,6 +399,151 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 
 .pp .meta.st>div:first-child{flex:2.2}.pp .meta.st strong{white-space:normal}
 
+/* ===== Arayüz yenileme: tema belirteçleri ===== */
+:root{
+  --bg:light-dark(#ECEDEA,#111111);--panel:light-dark(#FFFFFF,#1A1A19);--ink:light-dark(#19191A,#ECECE7);
+  --mute:light-dark(#676865,#9E9E98);--line:light-dark(#DEDFDA,#2B2B29);--field:light-dark(#F5F5F2,#222220);
+  --hover:light-dark(#F0F1ED,#252523);--side:#151514;--ok:light-dark(#18744A,#5CCB8A);--bad:light-dark(#B42B22,#FF8A80);
+  --ring:light-dark(#C9B800,#FEED00);--r:14px}
+:root[data-theme=dark] .pp,:root .pp,.gcard,.tplwrap{color-scheme:light}
+body{-webkit-font-smoothing:antialiased}
+.n,.kpi b,.acc strong,.bigbal,.hero b,.hacc strong{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--ring)}
+
+/* yan menü */
+.side{background:var(--side);border-right:0;box-shadow:inset -1px 0 0 #2A2A28}
+.sbrand{padding:18px 18px 16px}
+.sbrand img{background:#FEED00;padding:4px 6px}
+#snav{padding:2px 10px 18px}
+.sg{margin-top:6px}
+.sgt{color:#7C7C76;font-weight:600;padding:12px 10px 6px;font-size:11.5px}
+#snav button{display:flex;align-items:center;gap:11px;padding:8px 10px;min-height:38px;color:#CFCFC9;font-size:14px;border-radius:9px}
+#snav button svg{width:18px;height:18px;flex:none;color:#7E7E78}
+#snav button:hover{background:#222220;color:#fff}#snav button:hover svg{color:#CFCFC9}
+#snav button.on{background:#262622;color:#fff;box-shadow:inset 3px 0 0 #FEED00}
+#snav button.on svg{color:#FEED00}
+#snav button .nb{margin-left:auto;background:#FEED00;color:#1A1A19;font:700 11px/18px Inter,Arial,sans-serif;min-width:18px;height:18px;border-radius:9px;text-align:center;padding:0 5px}
+.sfoot{border-top:1px solid #262624;color:#77776F}
+
+/* üst çubuk */
+.top{background:var(--bg);border-bottom:0;height:64px;padding:0 22px}
+.top h1{font:700 20px/1.1 Montserrat,Arial,sans-serif;letter-spacing:-.2px}
+.top .pill{background:var(--panel);border:1px solid var(--line)}
+.tbi{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;flex:none}
+.tbi:hover{background:var(--hover)}
+.tbi svg{width:19px;height:19px}
+.tbi .bdg{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;border-radius:10px;background:#FEED00;color:#1A1A19;font:700 11px/19px Inter,Arial,sans-serif;text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--bg)}
+.tbi .bdg.hot{background:#E5484D;color:#fff}
+.top .umb{background:var(--panel);border:1px solid var(--line)}
+.tpop{position:relative}
+.tpop .pop{min-width:230px}
+.pop .opt{display:flex;align-items:center;gap:10px}
+.pop .opt svg{width:18px;height:18px;color:var(--mute)}
+.pop .opt.on{background:var(--hover);font-weight:600}
+.pop .opt.on::after{content:"";margin-left:auto;width:8px;height:8px;border-radius:50%;background:#C9B800}
+.npop{width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;padding:6px}
+.npop h4{margin:6px 8px 8px;font:700 14px Montserrat,Arial,sans-serif;display:flex;justify-content:space-between;align-items:center}
+.npop h4 button{width:auto;padding:4px 8px;font:500 12.5px Inter,Arial,sans-serif;color:var(--mute)}
+.npop .ni{display:grid;grid-template-columns:8px 1fr;gap:10px;padding:10px;border-radius:10px;width:100%;text-align:left}
+.npop .ni i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:#C9B800}
+.npop .ni.hot i{background:#E5484D}.npop .ni.info i{background:var(--s1)}
+.npop .ni b{display:block;font-size:14px;font-weight:600}
+.npop .ni small{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.npop .empty{padding:18px 10px}
+
+/* sayfa */
+.page{padding:4px 22px 70px}
+.pdesc{font-size:14px}
+.card{border-radius:var(--r);border-color:var(--line)}
+.card h3{font-size:15px}
+.kpis{gap:12px}
+.kpi{border-radius:var(--r);padding:15px 16px 14px;position:relative}
+.kpi span{font-size:12.5px}
+.kpi b{font:700 21px/1.25 Montserrat,Arial,sans-serif;letter-spacing:-.2px}
+.kpi.warn{background:var(--panel);border-color:var(--line)}
+.kpi.warn span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:1px}
+.kpi.acc{box-shadow:none}
+.kpi.acc b{box-shadow:inset 0 -6px 0 light-dark(#FFF7A1,#4A4410)}
+.h2{font-size:15.5px;margin:28px 0 0;display:flex;align-items:center;gap:10px}
+.h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.btn{border-radius:10px}
+.btn.pri{border-color:#E8D800}
+.lt th{font-weight:600;color:var(--mute);background:transparent}
+.lt td{border-bottom-color:var(--line)}
+.tcard{padding:6px 8px}
+.acc{border-radius:var(--r)}
+#toast div{background:#1A1A19;border-radius:12px}
+:root[data-theme=dark] #toast div,:root:not([data-theme=light]) #toast div{box-shadow:0 8px 30px rgba(0,0,0,.5)}
+
+/* Güncel Durum: nakit paneli (sayfanın tek vurgulu öğesi) */
+.hero{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.6fr);gap:0;margin-top:16px;background:#1A1A19;color:#F2F2EE;border-radius:18px;overflow:hidden;border:1px solid light-dark(#1A1A19,#2E2E2B)}
+.hero-l{padding:22px 24px;border-left:5px solid #FEED00;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.hero-l>span{font-size:13px;color:#A9A9A2}
+.hero-l>b{font:800 clamp(28px,3.4vw,38px)/1.1 Montserrat,Arial,sans-serif;letter-spacing:-.6px;color:#fff}
+.hero-l>b.neg{color:#FF9A90}
+.hero-s{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#A9A9A2;margin-top:4px}
+.hero-s em{font-style:normal;color:#E8E8E2;font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}
+.hero-r{padding:12px 14px;background:#20201E;display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.hacc{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(60px,1fr) auto;align-items:center;gap:14px;background:none;border:0;color:inherit;text-align:left;padding:9px 10px;border-radius:10px;cursor:pointer}
+.hacc:hover{background:#2A2A27}
+.hn b{display:block;font-size:14px;font-weight:600;color:#fff}.hn small{font-size:12px;color:#97978F}
+.hm{height:6px;border-radius:3px;background:#2F2F2C;overflow:hidden}
+.hm i{display:block;height:100%;border-radius:3px;background:#FEED00}.hm i.ng{background:#FF8A80}
+.hacc strong{font:700 15px Montserrat,Arial,sans-serif;color:#fff;white-space:nowrap}.hacc strong.neg{color:#FF9A90}
+.hero .empty{color:#A9A9A2}
+
+/* güncelleme ve bildirim bantları */
+.upd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 22px 8px;padding:10px 12px 10px 14px;border-radius:12px;background:light-dark(#FFFBD1,#2A2710);border:1px solid light-dark(#EADF7A,#4E4813);font-size:14px}
+.upd b{font-weight:700}.upd .sp{flex:1}
+#updBlock{position:fixed;inset:0;z-index:80;background:#151514;color:#F2F2EE;display:flex;align-items:center;justify-content:center;padding:24px}
+#updBlock>div{max-width:440px;text-align:left}
+#updBlock h2{font:800 24px/1.2 Montserrat,Arial,sans-serif;margin:18px 0 8px;color:#fff}
+#updBlock p{color:#BDBDB6;margin:0 0 18px}
+#updBlock img{height:34px;background:#FEED00;border-radius:8px;padding:5px 7px}
+
+/* belge ve fiş okuma */
+.scanbar{display:flex;gap:8px;flex-wrap:wrap}
+.drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;background:var(--panel)}
+.drop.over{border-color:#C9B800;background:light-dark(#FFFDE6,#24220F)}
+.drop p{margin:0;flex:1 1 260px;color:var(--mute);font-size:14px}
+.drop svg{width:26px;height:26px;color:var(--mute)}
+#scanOv{position:fixed;inset:0;z-index:70;background:rgba(10,10,10,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#scanOv>div{background:var(--panel);color:var(--ink);border-radius:16px;padding:22px 22px 18px;width:min(420px,100%);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+#scanOv h3{font-size:16px;margin-bottom:4px}
+#scanOv p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.prog{height:8px;border-radius:4px;background:var(--hover);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#FEED00;transition:width .2s}
+.rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.rcv .rimg{background:var(--hover);border-radius:12px;overflow:auto;max-height:62vh;display:flex;align-items:flex-start;justify-content:center}
+.rcv .rimg img{width:100%;height:auto;display:block}
+.rcv .rimg .pdfi{padding:30px 16px;text-align:center;color:var(--mute)}
+.ritems{font-size:13px;margin-top:8px;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.ritems table{width:100%;border-collapse:collapse}.ritems td{padding:5px 8px;border-bottom:1px solid var(--line)}.ritems td.n{text-align:right;white-space:nowrap}
+.conf{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--hover);color:var(--mute);margin-left:6px;font-weight:500}
+.conf.lo{background:light-dark(#FDECEA,#3A1D1B);color:var(--bad)}
+.attach{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.attach button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--field);border-radius:9px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+.attach button svg{width:15px;height:15px}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--hover);display:block}
+.clipi{display:inline-flex;vertical-align:-3px;color:var(--mute)}.clipi svg{width:15px;height:15px}
+.imgv{max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px}
+
+/* bildirim ayarları */
+.nset .row2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .top{padding:0 10px;height:58px}
+  .page{padding:4px 14px 70px}
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero-r{max-height:none}
+  .rcv{grid-template-columns:minmax(0,1fr)}
+  .rcv .rimg{max-height:34vh}
+  .upd{margin:0 14px 8px}
+}
+@media (max-width:600px){.hacc{grid-template-columns:minmax(0,1fr) auto}.hm{display:none}.tbi{width:38px;height:38px}#sync{display:none}.umb span{display:none}.umb{padding:4px}}
+@media print{#updBlock,#scanOv,.upd{display:none!important}}
+.page a{color:inherit;text-decoration-color:#C9B800;text-underline-offset:3px}
+
 </style>
 </head>
 <body>
@@ -415,10 +560,13 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
       <button class="hb" id="hb" aria-label="Menü"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button>
       <h1 id="ptitle">MaxWell</h1>
       <div class="top-r"><span id="sync" class="pill">Bağlanıyor…</span>
+        <div class="tpop"><button class="tbi" id="thBtn" aria-haspopup="true" aria-label="Tema"></button><div class="pop" id="thPop" hidden></div></div>
+        <div class="tpop"><button class="tbi" id="nBtn" aria-haspopup="true" aria-label="Bildirimler"></button><div class="pop npop" id="nPop" hidden></div></div>
         <div class="um"><button class="umb" id="umBtn" aria-haspopup="true" aria-expanded="false"><b id="umAv">–</b><span id="umName"></span></button><div class="pop" id="umPop" hidden></div></div>
       </div>
     </header>
     <div id="pwWarn"></div>
+    <div id="updBar"></div>
     <main class="page" id="page"></main>
   </div>
 </div>
@@ -428,6 +576,11 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 <div id="dlg" class="dlg" hidden><div role="dialog" aria-modal="true"><p id="dlgMsg"></p><div class="row"><button class="btn" id="dlgNo">Vazgeç</button><button class="btn pri" id="dlgOk">Tamam</button></div></div></div>
 <div id="toast" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="camFile" accept="image/*" capture="environment" hidden>
+<input type="file" id="galFile" accept="image/*,application/pdf" multiple hidden>
+<input type="file" id="docFile" accept="application/pdf,.pdf,.xml,text/xml,application/xml,.html,.htm" multiple hidden>
+<div id="scanOv" hidden><div><h3 id="scanT">Okunuyor…</h3><p id="scanP">Hazırlanıyor</p><div class="prog"><i id="scanI"></i></div></div></div>
+<div id="updBlock" hidden></div>
 <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp" hidden>
 <datalist id="unitList"></datalist>
 <datalist id="incoList"></datalist>
