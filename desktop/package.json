@@ -1,0 +1,61 @@
+{
+  "name": "maxwell-on-muhasebe",
+  "productName": "MaxWell Ön Muhasebe",
+  "version": "1.0.0",
+  "description": "MaxWell Tech ön muhasebe, fatura ve proforma uygulaması",
+  "author": "MAXWELL TECH",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.maxwelltech.onmuhasebe",
+    "productName": "MaxWell Ön Muhasebe",
+    "executableName": "MaxWellOnMuhasebe",
+    "artifactName": "MaxWell-OnMuhasebe-Kurulum.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "www",
+        "to": "www"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MaxWell Ön Muhasebe",
+      "installerLanguages": [
+        "tr_TR"
+      ],
+      "language": "1055"
+    }
+  }
+}

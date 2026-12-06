@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaxWell Ön Muhasebe — Kurulum Rehberi</title>
+<style>
+:root{--y:#FEED00;--c:#202020;--m:#66665F;--l:#E2E2DC}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Arial,Helvetica,sans-serif;color:#1D1D1B;background:#F4F4F0}
+header{background:var(--c);color:#fff;padding:28px 20px 24px;border-bottom:5px solid var(--y)}
+header div,main{max-width:820px;margin:0 auto}
+h1{margin:0 0 6px;font-size:28px}
+header p{margin:0;color:#CFCFC9}
+main{padding:10px 20px 60px}
+section{background:#fff;border:1px solid var(--l);border-radius:12px;padding:20px 22px;margin:18px 0}
+h2{font-size:20px;margin:0 0 4px}
+h2 small{font-size:14px;color:var(--m);font-weight:normal}
+ol{padding-left:22px;margin:12px 0 0}
+li{margin:0 0 10px}
+code,kbd{background:#F1F1EC;border:1px solid var(--l);border-radius:5px;padding:1px 6px;font-size:14px;word-break:break-all}
+.note{background:#FFF8C5;border-left:4px solid #E6D500;padding:10px 14px;border-radius:6px;margin:12px 0 0;font-size:15px}
+.warn{background:#FBE9E7;border-left:4px solid #C62828;padding:10px 14px;border-radius:6px;margin:12px 0 0;font-size:15px}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.map div{border:1px solid var(--l);border-radius:10px;padding:10px 12px;font-size:14.5px}
+.map b{display:block}
+a{color:#1D4F80}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:14.5px}
+td,th{border:1px solid var(--l);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#F7F7F3}
+.links p{margin:6px 0}
+</style>
+</head>
+
+<body>
+<header><div><h1>MaxWell Ön Muhasebe — Kurulum Rehberi</h1><p>Windows masaüstü programı, Android uygulaması (APK) ve web sürümü. Hepsi aynı bulut veritabanını ve aynı kullanıcı hesaplarını kullanır. Kurulum bir kez yapılır, yaklaşık 30–40 dakika sürer.</p></div></header>
+<main>
+
+<section>
+<h2>Nasıl çalışıyor?</h2>
+<div class="map">
+<div><b>Firebase (Google)</b>Kullanıcılar, şifreler, cariler, faturalar, kasa-banka ve stok kayıtları burada saklanır. Ücretsiz plan küçük bir şirket için yeterlidir.</div>
+<div><b>GitHub</b>Proje dosyalarını saklar; Windows kurulum dosyasını (.exe), APK'yı ve web sürümünü sizin yerinize otomatik üretir.</div>
+<div><b>Bilgisayar ve telefonlar</b>Aynı kullanıcı adı ve şifreyle hangi cihazdan girilirse girilsin aynı veriler anında görünür. İnternet kesilirse son veriler görünmeye devam eder.</div>
+</div>
+<p class="note">Pakette iki parça var: GitHub'a yükleyeceğiniz <code>MaxWellProforma</code> klasörü ve yalnızca sizde kalacak <code>kase.png</code>. Proje klasöründe T.C. kimlik numarası, şifre veya kaşe görseli <b>bulunmaz</b>; bunlar uygulamaya giriş yaptıktan sonra eklenir ve yalnızca giriş yapan kullanıcılar görebilir.</p>
+</section>
+
+<section>
+<h2>1. Firebase projesi oluşturun <small>~3 dk</small></h2>
+<ol>
+<li><a href="https://console.firebase.google.com">console.firebase.google.com</a> adresine Google hesabınızla girin.</li>
+<li><b>Proje oluştur</b> (Create a project) düğmesine basın. Ad olarak <code>maxwell-muhasebe</code> yazın.</li>
+<li>Google Analytics sorusunda <b>kapalı</b> seçip projeyi oluşturun.</li>
+</ol>
+</section>
+
+<section>
+<h2>2. Kullanıcı adı / şifre girişini açın <small>~1 dk</small></h2>
+<ol>
+<li>Sol menüde <b>Authentication</b> (Kimlik Doğrulama) → <b>Başlayın</b> (Get started).</li>
+<li><b>Sign-in method</b> sekmesinde <b>E-posta/Şifre</b> (Email/Password) satırına tıklayın, ilk anahtarı <b>Etkinleştir</b> konumuna getirip <b>Kaydet</b>'e basın.</li>
+</ol>
+</section>
+
+<section>
+<h2>3. Veritabanını ve güvenlik kurallarını kurun <small>~3 dk</small></h2>
+<ol>
+<li>Sol menüde <b>Firestore Database</b> → <b>Veritabanı oluştur</b> (Create database).</li>
+<li>Sürüm sorulursa <b>Standard</b>'ı seçin. Konum olarak Avrupa'dan birini seçin (ör. <code>eur3</code> veya <code>europe-west3</code>).</li>
+<li><b>Üretim modunda başlat</b> (Start in production mode) seçip oluşturun.</li>
+<li>Açılan sayfada <b>Kurallar</b> (Rules) sekmesine geçin. Kutudaki her şeyi silin, paketteki <code>firestore.rules</code> dosyasını Not Defteri ile açıp <b>tamamını</b> kopyalayıp yapıştırın ve <b>Yayınla</b> (Publish) deyin.</li>
+</ol>
+<p class="warn">Bu adım atlanırsa uygulama “Yetki hatası” verir ve kimse giriş yapamaz. Bu kurallar, kullanıcı yetkilerini (kim hangi bölümü düzenleyebilir) sunucu tarafında da uygular.</p>
+</section>
+
+<section>
+<h2>4. Bağlantı bilgisini uygulamaya yazın <small>~3 dk</small></h2>
+<ol>
+<li>Firebase'de sol üstteki ⚙ (dişli) → <b>Proje ayarları</b> → <b>Genel</b> sekmesi.</li>
+<li>Alttaki “Uygulamalarınız” bölümünde <b>&lt;/&gt;</b> (Web) simgesine basın. Takma ad: <code>MaxWell Ön Muhasebe</code>. “Firebase Hosting” kutusunu <b>işaretlemeyin</b>. <b>Uygulamayı kaydet</b>.</li>
+<li>Ekranda <code>const firebaseConfig = { apiKey: "...", ... }</code> görünür. Bu değerleri kopyalayın.</li>
+<li><code>MaxWellProforma/app/src/main/assets/www/config.js</code> dosyasını Not Defteri ile açın ve her değeri karşılığındaki boş tırnakların içine yapıştırıp kaydedin.</li>
+</ol>
+<p class="note">Bu bilgiler gizli değildir; Google bunları herkese açık kullanılacak şekilde tasarlar. Verilerinizi koruyan şey 3. adımdaki kurallar ve kullanıcı şifreleridir. Bu adımı atlarsanız uygulama ilk açılışta bu bilgiyi ister, ancak o zaman her cihazda bir kez yapıştırmanız gerekir.</p>
+</section>
+
+<section>
+<h2>5. GitHub'a yükleyin, programlar otomatik oluşsun <small>~10 dk</small></h2>
+<ol>
+<li><a href="https://github.com">github.com</a>'da ücretsiz hesap açın (varsa giriş yapın).</li>
+<li>Sağ üstteki <b>+</b> → <b>New repository</b>. Ad: <code>maxwell-muhasebe</code>, görünürlük: <b>Public</b>. <b>Create repository</b>.</li>
+<li>Açılan sayfada <b>uploading an existing file</b> bağlantısına tıklayın.</li>
+<li><code>MaxWellProforma</code> klasörünün <b>içindeki her şeyi</b> seçip tarayıcı penceresine sürükleyin: <code>.github</code>, <code>app</code>, <code>desktop</code>, <code>gradle</code>, <code>scripts</code>, <code>signing</code> klasörleri ve diğer dosyalar. Yükleme bitince alttaki <b>Commit changes</b>'e basın.</li>
+<li>Deponun <b>Settings</b> → <b>Pages</b> bölümünde “Source” olarak <b>GitHub Actions</b>'ı seçin.</li>
+<li><b>Actions</b> sekmesine geçin. “APK, Windows ve web sürümü” işi kendiliğinden başlar; başlamadıysa işe tıklayıp <b>Run workflow</b>'a basın. Yaklaşık 10 dakikada dört adım da yeşil ✓ olur.</li>
+</ol>
+<p class="note">Mac'te <code>.github</code> klasörü gizlidir: Finder'da <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> tuşlarına basınca görünür. Windows'ta görünür durumdadır.</p>
+<p>Sonuç olarak üç kalıcı adresiniz olur (<code>KULLANICI</code> yerine GitHub kullanıcı adınızı yazın):</p>
+<div class="links">
+<p><b>Windows kurulum dosyası:</b><br><code>https://github.com/KULLANICI/maxwell-muhasebe/releases/latest/download/MaxWell-OnMuhasebe-Kurulum.exe</code></p>
+<p><b>Android APK:</b><br><code>https://github.com/KULLANICI/maxwell-muhasebe/releases/latest/download/MaxWell-OnMuhasebe.apk</code></p>
+<p><b>Web sürümü (Mac veya başka bilgisayar için):</b><br><code>https://KULLANICI.github.io/maxwell-muhasebe/</code></p>
+</div>
+</section>
+
+<section>
+<h2>6. Windows bilgisayarlara kurun</h2>
+<ol>
+<li>Yukarıdaki <b>Windows kurulum dosyası</b> adresini açın; <code>MaxWell-OnMuhasebe-Kurulum.exe</code> iner.</li>
+<li>Dosyayı çalıştırın. “Windows bilgisayarınızı korudu” uyarısı çıkarsa <b>Ek bilgi</b> → <b>Yine de çalıştır</b>'a basın. (Program dijital sertifikayla imzalanmadığı için bu uyarı normaldir.)</li>
+<li>Kurulum klasörünü onaylayıp <b>Yükle</b>'ye basın. Masaüstünde ve Başlat menüsünde <b>MaxWell Ön Muhasebe</b> kısayolu oluşur.</li>
+</ol>
+<p class="note">Masaüstü programında <b>Yazdır</b> Windows yazdırma penceresini açar; “Microsoft Print to PDF” ile en net PDF alınır. <b>PDF</b> düğmesi dosyayı doğrudan kaydeder. Belgede kaydedilmemiş değişiklik varken pencere kapatılırsa program sorar.</p>
+</section>
+
+<section>
+<h2>7. Telefonlara kurun</h2>
+<ol>
+<li>Telefonda <b>Android APK</b> adresini Chrome ile açın; dosya iner.</li>
+<li>İndirilen <code>MaxWell-OnMuhasebe.apk</code>'ya dokunun. Android “bilinmeyen kaynak” uyarısı verirse <b>Ayarlar</b> → <b>Bu kaynağa izin ver</b> deyip geri dönün ve <b>Yükle</b>'ye basın.</li>
+<li>Google Play Protect uyarı gösterirse <b>Diğer ayrıntılar</b> → <b>Yine de yükle</b>.</li>
+</ol>
+<p class="note">Telefonda menü sol üstteki ☰ düğmesindedir. Belge düzenlerken alttaki <b>Form / Önizleme</b> sekmeleriyle geçiş yapılır.</p>
+</section>
+
+<section>
+<h2>8. İlk açılış: yönetici hesabı ve şirket bilgileri</h2>
+<ol>
+<li>Uygulama ilk açıldığında <b>İlk kurulum</b> ekranı gelir. Adınızı, kullanıcı adınızı ve şifrenizi belirleyin. Bu hesap <b>yönetici</b> olur. (Öneri: kullanıcı adı yerine e-posta adresinizi kullanın; şifrenizi unutursanız “Şifremi unuttum” ile sıfırlayabilirsiniz.)</li>
+<li><b>Ayarlar → Şirket ve Fatura Şablonu</b> açılır. Unvan, adres, vergi dairesi, VKN, telefon ve e-posta bilgilerini kontrol edin. T.C. kimlik no isteğe bağlıdır; belgelerde görünüp görünmeyeceğini altındaki kutu belirler.</li>
+<li><b>Logo ve kaşe</b> bölümünde kaşe görseli olarak paketteki <code>kase.png</code>'yi yükleyin. <b>Bu dosyayı GitHub'a yüklemeyin.</b></li>
+<li><b>Fatura şablonu tasarımı</b>: vurgu rengi, Türkçe-İngilizce çift dil, fatura alt notu. Sağdaki önizleme anında değişir. <b>Kaydet</b>'e basın.</li>
+<li><b>Nakit → Kasa ve Bankalar</b>: “Merkez Kasa” hazır gelir. <b>+ Hesap</b> ile bankalarınızı (hesap türü: Banka) IBAN ve POS komisyon oranıyla ekleyin; döviz için USD/EUR kasa veya hesap açın. Bugünkü bakiyeleri <b>Açılış bakiyesi</b> alanına yazın.</li>
+<li><b>Satışlar → Müşteriler</b> ve <b>Giderler → Tedarikçiler</b>: carileri ekleyin; mevcut borç/alacakları <b>Açılış bakiyesi</b> alanına yazın: cari size borçluysa artı (+), siz ona borçluysanız eksi (−).</li>
+<li><b>Stok → Ürün ve Hizmetler</b>: ürünleri alış-satış fiyatı, KDV, barkod ve kritik stok seviyesiyle ekleyin. Elinizdeki miktarları <b>Stok Hareketleri → + Stok girişi</b> ile açılış stoğu olarak girin.</li>
+<li>Döviz kurlarını <b>Şirket ve Fatura Şablonu → Döviz kurları</b> bölümünden güncel tutun; raporlar TL karşılığını bu kurla hesaplar. Dövizli faturaya kaydederken kur faturaya sabitlenir.</li>
+</ol>
+</section>
+
+<section>
+<h2>9. Kullanıcılar ve yetkiler</h2>
+<ol>
+<li><b>Ayarlar → Kullanıcı Yetkilendirme</b> → <b>+ Yeni kullanıcı</b>. Ad soyad, kullanıcı adı (ör. <code>ayse</code>) ve rol seçin. Geçici şifre otomatik oluşturulur.</li>
+<li>Her bölüm için <b>Göremez / Görür / Düzenler</b> seçin ya da hazır şablonlardan birine basın: <i>Satış</i>, <i>Muhasebe</i>, <i>Depo</i>, <i>Yalnızca görüntüleme</i>.</li>
+<li><b>Kullanıcıyı oluştur</b>'a basın; ekranda görünen kullanıcı adı ve geçici şifreyi kişiye iletin. Kişi ilk girişte kendi şifresini belirlemek zorundadır.</li>
+</ol>
+<p class="note">Yetkisi olmayan bölümler kişinin menüsünde hiç görünmez. Yöneticiler her şeyi görür ve düzenler. “Çalışanlar” yetkisi olmayan kimse maaş kartlarını göremez.</p>
+</section>
+
+<section>
+<h2>Menüde ne nerede?</h2>
+<table>
+<tr><th>Bölüm</th><th>İçerik</th></tr>
+<tr><td>Güncel Durum</td><td>Kasa + banka toplamı, vadesi geçmiş ve 14 gün içinde gelecek alacak/borçlar, son 12 ay gelir-gider grafiği, bu ay ve bu yıl kâr, vadesi yaklaşan çekler, kritik stok.</td></tr>
+<tr><td>Satışlar</td><td>Müşteriler (cari kart, bakiye, ekstre), Teklif ve Proformalar, Siparişler, Satış Faturaları, Tahsilat Raporu (yaşlandırma). Teklif → sipariş → fatura → irsaliye tek tıkla dönüştürülür.</td></tr>
+<tr><td>Giderler</td><td>Tedarikçiler, Alış Faturaları (stoğa girer), Harcama ve Fişler (kira, elektrik, yakıt, yemek…), Çalışanlar (maaş tahakkuku, avans, masraf ve ödemeler).</td></tr>
+<tr><td>Nakit Yönetimi</td><td>TL/USD/EUR kasalar, banka hesapları, tahsilat-ödeme, virman, POS komisyonu, alınan/verilen çek ve senetlerin vade ve durumu.</td></tr>
+<tr><td>Stok ve Depo</td><td>Ürün ve hizmetler, stok hareketleri, kritik stok uyarısı, depolar arası transfer, irsaliyeler.</td></tr>
+<tr><td>Raporlar</td><td>KDV raporu (hesaplanan − indirilecek, devreden), Kâr / Zarar, cari hesap ekstresi ve mutabakat mektubu (yazdır / PDF).</td></tr>
+<tr><td>Ayarlar</td><td>Şirket bilgileri ve fatura şablonu, kullanıcı yetkilendirme, e-Dönüşüm bilgileri, yedek alma / geri yükleme.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>e-Fatura, e-Arşiv, e-İrsaliye ve banka entegrasyonu</h2>
+<p class="warn"><b>Bu program GİB'e belge göndermez ve bankaya bağlanmaz.</b> e-Fatura, e-Arşiv ve e-İrsaliye yalnızca GİB'e bağlı bir özel entegratör (ör. Uyumsoft, Logo, Foriba/Sovos, İzibiz) üzerinden, mali mühür veya e-imza ile gönderilebilir; bu, entegratörle yapılan sözleşme gerektirir. Banka hesap hareketlerinin otomatik çekilmesi ve POS entegrasyonu da bankayla ayrı anlaşma ister.</p>
+<ol>
+<li>Faturayı bu programda kesin, PDF'ini alın, entegratör portalınızdan resmî olarak gönderin.</li>
+<li>Entegratörün verdiği ETTN / belge numarasını faturadaki <b>e-Belge no / ETTN</b> alanına yazın ve <b>Resmi fatura türü</b>'nü seçin. Listede hangi faturaların resmîleştiği görünür.</li>
+<li><b>Ayarlar → e-Dönüşüm</b> ekranında mükellefiyetinizi, entegratör adını ve portal adresini, mali mühür bitiş tarihini ve kalan kontörü takip edin.</li>
+<li>Banka hareketlerini <b>Kasa ve Bankalar</b>'dan tahsilat / ödeme / virman olarak girin; POS tahsilatlarında komisyon otomatik hesaplanır.</li>
+</ol>
+</section>
+
+<section>
+<h2>Güvenlik kuralları özet</h2>
+<ul>
+<li><b>Şifre:</b> en az 8 karakter, en az bir harf ve bir rakam; kullanıcı adını içeremez.</li>
+<li><b>90 gün kuralı:</b> her şifre 90 gün geçerlidir. Son 7 günde uyarı çıkar; süre dolunca program yeni şifre belirlenmeden açılmaz.</li>
+<li><b>Beni hatırla:</b> işaretliyse program kapatılıp açıldığında oturum açık kalır; değilse program kapanınca oturum da kapanır.</li>
+<li><b>Hesap kapatma:</b> Kullanıcı Yetkilendirme'de “Hesap aktif” işaretini kaldırmak, kişinin tüm cihazlardaki oturumunu kapatır.</li>
+<li><b>Şifresini unutan kullanıcı:</b> e-postayla giriş yapıyorsa “Şifremi unuttum”u kullanır. Kullanıcı adıyla giriş yapanların şifresi sıfırlanamaz; yönetici hesabı pasif yapıp yeni kullanıcı adıyla hesap açar.</li>
+<li><b>Yedek:</b> Ayda bir <b>Şirket ve Fatura Şablonu → Yedekleme → Yedeği indir</b> ile tüm verilerin dosyasını alıp saklayın.</li>
+</ul>
+</section>
+
+<section>
+<h2>Eski proforma uygulamasından veri taşıma</h2>
+<ol>
+<li>Eski uygulamada (Claude'daki MaxWell Proforma veya önceki sürüm) <b>Firma ayarları</b> → <b>Yedeği indir</b>.</li>
+<li>Yeni programda yönetici olarak <b>Şirket ve Fatura Şablonu</b> → <b>Yedekleme</b> → <b>Yedekten geri yükle</b> → indirdiğiniz dosyayı seçin. Müşteriler cari karta, proformalar teklife, ürünler ürün kartına, banka bilgileri banka hesabına dönüştürülür.</li>
+</ol>
+</section>
+
+<section>
+<h2>Güncelleme ve sorunlar</h2>
+<ul>
+<li>GitHub'daki bir dosyayı değiştirdiğinizde programlar yeniden oluşur ve “Releases” sayfasında yeni sürüm yayınlanır. Yeni <code>.exe</code> veya <code>.apk</code>'yı eskisinin üzerine kurmak yeterlidir; veriler bulutta olduğu için hiçbir şey kaybolmaz.</li>
+<li><b>“Yetki hatası”</b>: 3. adımdaki kurallar yayınlanmamış veya eski kurallar duruyor; paketteki <code>firestore.rules</code>'u yeniden yapıştırıp yayınlayın.</li>
+<li><b>Yönetici olmayan bir kullanıcı “Yetki hatası … kaydedilemedi” görüyorsa</b>: o bölümde “Düzenler” yetkisi yok; Kullanıcı Yetkilendirme'den verin.</li>
+<li><b>“E-posta/Şifre giriş yöntemi açılmamış”</b>: 2. adım eksik.</li>
+<li><b>Actions kırmızı ✗</b>: işe tıklayıp hangi adımda durduğuna bakın. En sık neden <code>.github</code>, <code>desktop</code> veya <code>gradle</code> klasörünün yüklenmemiş olmasıdır. Windows adımı başarısız olsa bile APK yayınlanır.</li>
+<li><b>Web sürümü açılmıyor</b>: 5. adımdaki “Pages → GitHub Actions” ayarını yapıp Actions'tan işi yeniden çalıştırın.</li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// İmza: keystore.properties varsa kendi anahtarınız, yoksa projedeki sabit anahtar kullanılır
+// (sabit anahtar sayesinde yeni sürümler eskisinin üzerine kurulabilir).
+def ksFile = rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) { ksFile.withInputStream { ks.load(it) } }
+def buildNo = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+
+android {
+    namespace 'com.maxwelltech.proforma'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.maxwelltech.proforma'
+        minSdk 24
+        targetSdk 34
+        versionCode buildNo
+        versionName "1.0.${buildNo}"
+    }
+
+    signingConfigs {
+        maxwell {
+            if (ks['storeFile']) {
+                storeFile rootProject.file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            } else {
+                storeFile rootProject.file('signing/maxwell-app.keystore')
+                storePassword 'maxwell-proforma'
+                keyAlias 'maxwell'
+                keyPassword 'maxwell-proforma'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.maxwell
+        }
+        debug {
+            signingConfig signingConfigs.maxwell
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

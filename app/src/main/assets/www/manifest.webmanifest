@@ -1,0 +1,23 @@
+{
+ "name": "MaxWell Ön Muhasebe",
+ "short_name": "MaxWell",
+ "description": "MaxWell Tech ön muhasebe, fatura ve proforma sistemi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#202020",
+ "theme_color": "#202020",
+ "lang": "tr",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

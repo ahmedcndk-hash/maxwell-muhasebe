@@ -1,0 +1,121 @@
+rules_version = '2';
+// MaxWell Ön Muhasebe — Firestore güvenlik kuralları
+// Kurulum rehberi, 3. adım: Firebase konsolu > Firestore Database > Kurallar (Rules)
+// sekmesindeki her şeyi silip bu dosyanın tamamını yapıştırın ve "Yayınla"ya basın.
+//
+// Okuma: aktif her kullanıcı (özet ekranı ve raporlar tüm hareketlerden hesaplanır).
+// Yazma: kullanıcının o bölümde "Düzenler" yetkisi olmalı. Yönetici her şeyi yapar.
+// Personel kayıtları yalnızca "Çalışanlar" yetkisi olanlara görünür.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function me() { return get(userPath()).data; }
+    function isMember() { return signedIn() && exists(userPath()) && me().active == true; }
+    function isAdmin() { return isMember() && me().role == 'admin'; }
+    function lvl(m) { return me().get('perms', {}).get(m, 'none'); }
+    function can(m) { return isAdmin() || (isMember() && lvl(m) == 'edit'); }
+    function sees(m) { return isAdmin() || (isMember() && lvl(m) in ['view', 'edit']); }
+    function setupDone() { return exists(/databases/$(database)/documents/meta/setup); }
+
+    // Belge türü → yetki bölümü
+    function docMod(k) { return k == 'purchase' ? 'purchases' : (k == 'dispatch' ? 'stock' : 'sales'); }
+    // Kasa/banka hareketi türü → yazabilecek bölümler
+    function txnOk(k) {
+      return can('cash')
+        || (k == 'in' && can('sales'))
+        || (k in ['out', 'expense'] && can('purchases'))
+        || (k in ['salary', 'emppay'] && can('staff'));
+    }
+
+    // İlk kurulum işareti: bir kez oluşturulur, sonra değiştirilemez
+    match /meta/setup {
+      allow get: if true;
+      allow create: if signedIn() && !setupDone()
+        && request.resource.data.by == request.auth.uid
+        && getAfter(userPath()).data.role == 'admin';
+    }
+
+    // Ortak belge numarası sayaçları
+    match /meta/counters {
+      allow read, write: if isMember();
+    }
+
+    // Kullanıcılar: yönetici yönetir; herkes yalnızca kendi şifre ve giriş tarihini günceller
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if (signedIn() && request.auth.uid == uid && !setupDone()
+                         && existsAfter(/databases/$(database)/documents/meta/setup)
+                         && request.resource.data.role == 'admin'
+                         && request.resource.data.active == true)
+                    || isAdmin();
+      allow update: if isAdmin()
+                    || (isMember() && request.auth.uid == uid && (
+                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt'])
+                          && request.resource.data.lastLoginAt == request.time)
+                         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['passwordChangedAt', 'mustChange', 'lastLoginAt'])
+                             && request.resource.data.mustChange == false
+                             && request.resource.data.passwordChangedAt == request.time)));
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    // Şirket bilgileri, fatura şablonu, e-Dönüşüm ayarları
+    match /settings/{doc} {
+      allow read: if isMember();
+      allow write: if can('settings');
+    }
+
+    // Satış, alış faturaları, teklif, sipariş, irsaliye
+    match /docs/{id} {
+      allow read: if isMember();
+      allow create: if can(docMod(request.resource.data.kind));
+      allow update: if can(docMod(resource.data.kind)) && can(docMod(request.resource.data.kind));
+      allow delete: if can(docMod(resource.data.kind));
+    }
+
+    // Müşteri ve tedarikçi cari kartları
+    match /contacts/{id} {
+      allow read: if isMember();
+      allow write: if can('sales') || can('purchases');
+    }
+
+    // Tahsilat, ödeme, harcama, virman, maaş hareketleri
+    match /txns/{id} {
+      allow read: if isMember();
+      allow create: if txnOk(request.resource.data.kind);
+      allow update: if txnOk(resource.data.kind) && txnOk(request.resource.data.kind);
+      allow delete: if txnOk(resource.data.kind);
+    }
+
+    // Kasa ve banka hesapları, çek ve senetler
+    match /accounts/{id} {
+      allow read: if isMember();
+      allow write: if can('cash');
+    }
+    match /cheques/{id} {
+      allow read: if isMember();
+      allow write: if can('cash');
+    }
+
+    // Ürünler, depolar, stok hareketleri
+    match /products/{id} {
+      allow read: if isMember();
+      allow write: if can('stock');
+    }
+    match /warehouses/{id} {
+      allow read: if isMember();
+      allow write: if can('stock');
+    }
+    match /stock/{id} {
+      allow read: if isMember();
+      allow write: if can('stock');
+    }
+
+    // Çalışanlar (maaş bilgisi içerir)
+    match /employees/{id} {
+      allow read: if sees('staff');
+      allow write: if can('staff');
+    }
+  }
+}
