@@ -8,7 +8,7 @@ MAXWELL TECH için Türkçe / İngilizce ön muhasebe, fatura ve proforma sistem
 - **Veriler:** Firebase (Authentication + Firestore); tüm cihazlarda ortak ve anlık
 - Kullanıcı adı / şifre ile giriş, “Beni hatırla”, 90 günde bir zorunlu şifre değişikliği, bölüm bazında görme / düzenleme yetkileri
 
-Yenilikler: Aydınlık / Karanlık / Otomatik tema · e-Fatura PDF / XML’den otomatik alış faturası · fiş fotoğrafından otomatik harcama ve aylık resimli PDF döküm · ödeme, çek, maaş ve sürüm bildirimleri · Windows'ta otomatik güncelleme, zorunlu güncelleme.
+Yenilikler: teknik servis raporu (imza ve fotoğraflı) · TCMB kurları otomatik · Aydınlık / Karanlık / Otomatik tema · e-Fatura PDF / XML’den otomatik alış faturası · fiş fotoğrafından otomatik harcama ve aylık resimli PDF döküm · ödeme, çek, maaş ve sürüm bildirimleri · Windows'ta otomatik güncelleme, zorunlu güncelleme.
 
 Bölümler: Güncel Durum · Satışlar (cariler, teklif, sipariş, fatura, tahsilat raporu) · Giderler (tedarikçiler, alış faturaları, harcamalar, çalışanlar) · Nakit (kasa, banka, POS, çek-senet) · Stok (ürünler, hareketler, depolar, irsaliyeler) · Raporlar (KDV, kâr/zarar, cari ekstre) · Ayarlar.
 

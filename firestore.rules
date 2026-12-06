@@ -19,7 +19,7 @@ service cloud.firestore {
     function setupDone() { return exists(/databases/$(database)/documents/meta/setup); }
 
     // Belge türü → yetki bölümü
-    function docMod(k) { return k == 'purchase' ? 'purchases' : (k == 'dispatch' ? 'stock' : 'sales'); }
+    function docMod(k) { return k == 'purchase' ? 'purchases' : (k == 'dispatch' ? 'stock' : (k == 'service' ? 'service' : 'sales')); }
     // Kasa/banka hareketi türü → yazabilecek bölümler
     function txnOk(k) {
       return can('cash')
@@ -66,7 +66,7 @@ service cloud.firestore {
       allow write: if can('settings');
     }
 
-    // Satış, alış faturaları, teklif, sipariş, irsaliye
+    // Satış, alış faturaları, teklif, sipariş, irsaliye, teknik servis raporu
     match /docs/{id} {
       allow read: if isMember();
       allow create: if can(docMod(request.resource.data.kind));
@@ -77,7 +77,7 @@ service cloud.firestore {
     // Müşteri ve tedarikçi cari kartları
     match /contacts/{id} {
       allow read: if isMember();
-      allow write: if can('sales') || can('purchases');
+      allow write: if can('sales') || can('purchases') || can('service');
     }
 
     // Tahsilat, ödeme, harcama, virman, maaş hareketleri

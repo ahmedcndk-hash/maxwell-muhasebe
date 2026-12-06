@@ -3,7 +3,7 @@
 // Kapatınca sistem tepsisinde çalışmaya devam eder; böylece hatırlatma bildirimleri zamanında gelir.
 // Yeni sürümler GitHub Releases'tan kendiliğinden indirilir ve yeniden başlatınca kurulur.
 'use strict';
-const { app, BrowserWindow, Menu, Tray, Notification, nativeTheme, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, Tray, Notification, nativeTheme, shell, dialog, ipcMain, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { start } = require('./server');
@@ -127,11 +127,17 @@ function checkUpdates(manual) {
 }
 
 ipcMain.on('mw:notify', (_e, m) => notify(m.title, m.body, m.route));
-ipcMain.on('mw:theme', (_e, p) => { nativeTheme.themeSource = p === 'light' || p === 'dark' ? p : 'system'; if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#111111' : '#ECEDEA'); });
+ipcMain.on('mw:theme', (_e, p) => { nativeTheme.themeSource = p === 'light' || p === 'dark' ? p : 'system'; if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#111111' : '#F3F4F0'); });
 ipcMain.on('mw:update-check', () => checkUpdates(false));
 ipcMain.on('mw:update-install', () => { if (autoUpdater && updState.state === 'ready') { quitting = true; autoUpdater.quitAndInstall(false, true); } });
 ipcMain.on('mw:show', showWin);
 ipcMain.handle('mw:prefs-get', () => readPrefs());
+// TCMB günlük kurları (sayfa tarayıcı kısıtı nedeniyle doğrudan okuyamaz; ana süreç okur)
+ipcMain.handle('mw:tcmb', async () => {
+  const r = await net.fetch('https://www.tcmb.gov.tr/kurlar/today.xml', { headers: { 'User-Agent': 'Mozilla/5.0 MaxWell-OnMuhasebe' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return await r.text();
+});
 ipcMain.handle('mw:prefs-set', (_e, p) => writePrefs(p || {}));
 
 async function createWindow(hidden) {
@@ -147,7 +153,7 @@ async function createWindow(hidden) {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1024, minHeight: 640,
     title: TITLE, icon: ICON, show: false, autoHideMenuBar: true,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111111' : '#ECEDEA',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111111' : '#F3F4F0',
     webPreferences: {
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false,
       preload: path.join(__dirname, 'preload.js'),

@@ -1,0 +1,39 @@
+name: TCMB kurları
+
+# Web sürümü TCMB'yi tarayıcıdan doğrudan okuyamadığı için günlük kurlar
+# hafta içi yarım saatte bir "kurlar" dalına kopyalanır. Telefon ve Windows
+# programı kurları TCMB'den doğrudan alır; bu kopya yedek olarak da kullanılır.
+on:
+  schedule:
+    - cron: '5,35 6-14 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurlar
+  cancel-in-progress: true
+
+jobs:
+  kurlar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: TCMB günlük kurlarını al
+        run: |
+          curl -fsSL --retry 3 -A "Mozilla/5.0 MaxWell-OnMuhasebe" -o tcmb.xml https://www.tcmb.gov.tr/kurlar/today.xml
+          grep -q "Tarih_Date" tcmb.xml
+          grep -o 'Tarih="[^"]*"' tcmb.xml | head -1
+
+      - name: kurlar dalına yaz
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir out && mv tcmb.xml out/ && cd out
+          git init -q -b kurlar
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tcmb.xml
+          git commit -qm "TCMB kurları $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" kurlar

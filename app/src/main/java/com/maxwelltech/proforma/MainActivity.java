@@ -338,6 +338,36 @@ public class MainActivity extends Activity {
             Notifier.show(MainActivity.this, "now" + System.currentTimeMillis(), title, body, route, Notifier.CH_REMIND, null);
         }
 
+        /** TCMB günlük kurlarını arka planda okur; sonucu window.__tcmbCb(xml, hata) ile sayfaya verir. */
+        @JavascriptInterface
+        public void fetchTcmb() {
+            new Thread(() -> {
+                String xml = null, err = null;
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://www.tcmb.gov.tr/kurlar/today.xml").openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(15000);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android) MaxWell-OnMuhasebe");
+                    if (c.getResponseCode() == 200) {
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        try (java.io.InputStream in = c.getInputStream()) {
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                        }
+                        xml = new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                    } else {
+                        err = "HTTP " + c.getResponseCode();
+                    }
+                    c.disconnect();
+                } catch (Exception e) {
+                    err = e.getClass().getSimpleName();
+                }
+                final String js = "window.__tcmbCb&&window.__tcmbCb(" + (xml == null ? "null" : org.json.JSONObject.quote(xml)) + "," + org.json.JSONObject.quote(err == null ? "" : err) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            }).start();
+        }
+
         @JavascriptInterface
         public void openUrl(final String url) {
             if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
@@ -365,7 +395,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void applyBars(boolean dark) {
-        int bar = dark ? 0xFF111111 : 0xFFECEDEA;
+        int bar = dark ? 0xFF111111 : 0xFFF3F4F0;
         getWindow().setStatusBarColor(bar);
         getWindow().setNavigationBarColor(bar);
         View d = getWindow().getDecorView();

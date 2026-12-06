@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld('MWDesktop', {
   installUpdate: () => ipcRenderer.send('mw:update-install'),
   getPrefs: () => ipcRenderer.invoke('mw:prefs-get'),
   setPrefs: (p) => ipcRenderer.invoke('mw:prefs-set', p),
+  tcmb: () => ipcRenderer.invoke('mw:tcmb'),
   show: () => ipcRenderer.send('mw:show')
 });
