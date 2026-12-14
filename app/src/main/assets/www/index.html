@@ -2,11 +2,17 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MaxWell">
 <title>MaxWell Ön Muhasebe</title>
 <meta name="theme-color" content="#F3F4F0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -822,7 +828,49 @@ body{-webkit-font-smoothing:antialiased}
 @media (prefers-reduced-motion:reduce){.mcard{animation:none!important}}
 @media print{.bnav,.fab,.mtabs{display:none!important}}
 
+/* ===== iPhone ve iPad ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{touch-action:manipulation}
+@supports (height:100dvh){.shell,.app{height:100dvh}}
+#gate{flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding-top:max(6vh,24px,env(safe-area-inset-top));padding-bottom:max(40px,env(safe-area-inset-bottom))}
+.ioshint{width:100%;max-width:420px;background:light-dark(#FFFFFF,#1F1F1D);color:var(--ink);border:1px solid light-dark(#EADF6E,#3A3714);border-radius:16px;padding:14px 16px 12px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+#gate .ioshint{background:#FFFDF0;color:#1D1D1B;border-color:#EADF6E;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#page>.ioshint{max-width:none;margin:12px 0 4px}
+.ih-t{display:flex;align-items:center;gap:10px}
+.ih-t b{flex:1;font-size:14.5px}
+.ih-t .btn{margin:-6px -8px -6px 0}
+.ih-ic img{display:block;width:34px;height:34px;border-radius:9px;border:1px solid rgba(0,0,0,.08)}
+.ioshint ol{margin:10px 0 6px;padding-left:22px}
+.ioshint li{margin:5px 0}
+.ioshint li small{display:block;color:var(--mute);font-size:12.5px}
+.ioshint p{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
+#gate .ioshint{--mute:#696964}
+.ih-i{display:inline-flex;vertical-align:-4px;margin-left:2px;color:#0A7AFF}
+.ih-i svg{width:18px;height:18px}
+.bnav{background:var(--panel)}
+@supports (background:color-mix(in srgb,red 50%,blue)){@media (max-width:980px){.bnav{background:color-mix(in srgb,var(--panel) 92%,transparent)}}}
+@media (max-width:980px){
+  .top{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-left:max(14px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .page:not(.full){padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .bnav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  .side{padding-top:env(safe-area-inset-top)}
+  .fab{right:max(16px,env(safe-area-inset-right))}
+}
+/* iOS, 16 pikselden küçük yazılı alanlara dokununca sayfayı büyütür; bunu önler */
+@supports (-webkit-touch-callout:none){@media (max-width:980px){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px}}}
+
 </style>
+<script>
+/* light-dark() desteklemeyen eski iPhone'lar (iOS 17.5 öncesi) için renkleri temaya göre çözer */
+(function(){try{if(!window.CSS||CSS.supports('color','light-dark(#000,#fff)'))return}catch(e){return}
+var st=document.querySelector('style');if(!st)return;var src=st.textContent,cur=null;
+function pick(c,d){var o='',i=0,k;while((k=c.indexOf('light-dark(',i))>=0){o+=c.slice(i,k);var j=k+11,n=1,m=-1;for(;j<c.length&&n;j++){var h=c[j];if(h==='(')n++;else if(h===')')n--;else if(h===','&&n===1&&m<0)m=j}
+o+=pick((d?c.slice(m+1,j-1):c.slice(k+11,m)).trim(),d);i=j}return o+c.slice(i)}
+window.__ldApply=function(d){d=!!d;if(cur===d)return;cur=d;st.textContent=pick(src,d)};
+var p='light';try{p=localStorage.getItem('mw-theme')||'light'}catch(e){}
+var mq=matchMedia('(prefers-color-scheme: dark)');window.__ldApply(p==='dark'||(p==='auto'&&mq.matches));
+try{mq.addEventListener('change',function(){var q='light';try{q=localStorage.getItem('mw-theme')||'light'}catch(e){}if(q==='auto')window.__ldApply(mq.matches)})}catch(e){}})();
+</script>
 </head>
 <body>
 <div id="gate"><div class="gcard"><img class="glogo" src="img/logo.png" alt="MaxWell"><div class="gload"><div class="spin"></div><p>Yükleniyor…</p></div></div></div>

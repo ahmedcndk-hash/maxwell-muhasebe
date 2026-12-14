@@ -7,6 +7,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const clone=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const BR=window.AndroidBridge||null;
+/* iPhone / iPad: Safari veya ana ekrana eklenmiş web uygulaması */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 const IMG={logo:'img/logo.png',mono:'img/mono.png'};
 const DOMAIN='maxwell-proforma.example.com',EXP_DAYS=90,WARN_DAYS=7,DAY=864e5,CFGK='mw-fb-config';
 const FBV='10.12.2',CDN=`https://www.gstatic.com/firebasejs/${FBV}/`;
@@ -112,7 +115,7 @@ function parseCfg(t){let o=null;try{o=JSON.parse(t)}catch(e){o={};for(const m of
 
 /* ===== sign-in gate ===== */
 const G=$('#gate');
-function gate(html){G.innerHTML=`<div class="gcard"><img class="glogo" src="${IMG.logo}" alt="MaxWell"><div class="gtag">Ön Muhasebe ve Proforma Sistemi</div>${html}</div>`;G.hidden=false;const f=G.querySelector('input:not([type=checkbox])');if(f&&!BR)setTimeout(()=>f.focus(),60)}
+function gate(html){G.innerHTML=`${iosHintOn()?iosHintHTML():''}<div class="gcard"><img class="glogo" src="${IMG.logo}" alt="MaxWell"><div class="gtag">Ön Muhasebe ve Proforma Sistemi</div>${html}</div>`;G.hidden=false;const f=G.querySelector('input:not([type=checkbox])');if(f&&!BR)setTimeout(()=>f.focus(),60)}
 const msgBox=(t,k='err')=>t?`<div class="gmsg ${k}">${esc(t)}</div>`:'';
 const pwIn=(id,label,ac)=>`<label class="fld"><span>${label}</span><div class="pwr"><input type="password" id="${id}" autocomplete="${ac}" autocapitalize="none" spellcheck="false"><button type="button" class="eye" data-eye="${id}">Göster</button></div></label>`;
 const rulesHTML=`<ul class="rules" id="pwRules"><li data-r="len">En az 8 karakter</li><li data-r="let">En az bir harf</li><li data-r="dig">En az bir rakam</li></ul>`;
@@ -439,7 +442,17 @@ function openForm(o){const d=clone(o.data||{}),orig=o.col&&d.id?arrOf(o.col).fin
 /* printing + PDF */
 function printHTML(html,job){$('#printRoot').innerHTML=html;setTimeout(()=>{try{if(BR)BR.print(job||'MaxWell');else window.print()}catch(e){toast('Yazdırma açılamadı','err')}},60)}
 function b64(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+/* iPhone'da dosya, paylaşım sayfasıyla verilir (Dosyalara Kaydet, Mail, WhatsApp). Uzun bir hazırlıktan sonra
+   iOS paylaşımı reddederse kullanıcının dokunacağı bir düğme gösterilir. */
+const SHARED='\u0000shared';
+async function iosShare(file){try{await navigator.share({files:[file],title:file.name})}catch(e){if(!e||e.name!=='AbortError')throw e}}
+function savedToast(l,w){if(w!==SHARED)toast(BR?`${l} kaydedildi (${w})`:`${l} indirildi`)}
 async function saveFile(name,data,mime){
+  if(IOS&&!BR&&navigator.canShare){const file=new File([data],name,{type:mime});if(navigator.canShare({files:[file]})){
+    try{await iosShare(file);return SHARED}catch(e){}
+    await new Promise(res=>{const kb=file.size>1048576?(file.size/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(file.size/1024))+' KB';
+      modal(`<div class="mh"><h3>Dosya hazır</h3><button type="button" class="btn icon ghost" data-mclose aria-label="Kapat">${I.x}</button></div><div class="mb"><p style="margin-top:0"><b>${esc(name)}</b> <span class="mut">${kb}</span></p><p class="hint">“Paylaş” ile “Dosyalara Kaydet”, Mail veya WhatsApp’ı seçebilirsiniz.</p></div><div class="mf"><span class="sp"></span><button type="button" class="btn" data-mclose>Kapat</button><button type="button" class="btn pri" id="ioShare">Paylaş / kaydet</button></div>`);
+      onModalClose=res;$('#ioShare').onclick=async()=>{try{await iosShare(file)}catch(e){toast('Paylaşılamadı: '+(e.message||e),'err')}closeModal()}});return SHARED}}
   if(BR){const enc=typeof data==='string'?b64(new TextEncoder().encode(data)):b64(data);const r=String(BR.saveFile(name,enc,mime));if(r.startsWith('err:'))throw new Error(r.slice(4));return r.slice(3)}
   const blob=new Blob([data],{type:mime}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return'İndirilenler'}
 let libP=null;
@@ -449,7 +462,7 @@ async function makePDF(html,title){await libs();const st=$('#pdfStage');st.inner
   const pxmm=cv.width/210,ph=Math.round(297*pxmm);let y=0,first=true;while(y<cv.height-8){const h=Math.min(ph,cv.height-y),pc=document.createElement('canvas');pc.width=cv.width;pc.height=h;const x=pc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,pc.width,h);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);if(!first)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.93),'JPEG',0,0,210,h/pxmm);first=false;y+=ph}
   pdf.setProperties({title,author:S.company.name||'',creator:'MaxWell Ön Muhasebe'});return pdf.output('arraybuffer')}finally{st.classList.remove('on');st.innerHTML=''}}
 const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80)||'Belge';
-async function pdfDownload(html,name,b){busy(b,'PDF hazırlanıyor…');try{const buf=await makePDF(html,name);const w=await saveFile(safeName(name)+'.pdf',buf,'application/pdf');toast(BR?`PDF kaydedildi (${w})`:'PDF indirildi')}catch(e){toast('PDF oluşturulamadı: '+(e.message||e),'err')}finally{unbusy(b)}}
+async function pdfDownload(html,name,b){busy(b,'PDF hazırlanıyor…');try{const buf=await makePDF(html,name);const w=await saveFile(safeName(name)+'.pdf',buf,'application/pdf');savedToast('PDF',w)}catch(e){toast('PDF oluşturulamadı: '+(e.message||e),'err')}finally{unbusy(b)}}
 
 /* ===== documents: quotes, orders, invoices, dispatch notes ===== */
 let cur=null,dirty=false,saving=false;
@@ -1003,7 +1016,7 @@ $('#imgFile').addEventListener('change',async e=>{const f=e.target.files[0],k=e.
     SD[k]=out;sDirty=true;refreshBody();toast('Görsel eklendi; “Ayarları kaydet”e basmayı unutmayın.')}catch(er){toast('Görsel okunamadı.','err')}});
 function saveSettings(){if(!SD||!canEdit('settings'))return;const n=withDefaults(clone(SD));n.startNo=Math.max(1,Math.floor(num(n.startNo))||1);n.validDays=num(n.validDays);n.payDays=num(n.payDays);n.vat=num(n.vat);n.stampImg=safeImg(n.stampImg);n.logoImg=safeImg(n.logoImg);n.accent=safeColor(n.accent);delete n.expenseCatsText;n.lockDate=S.lockDate||'';
   const old=S;S=n;invalidate();putSettings(old);sDirty=false;SD=clone(S);toast('Ayarlar kaydedildi');renderNav();if(route==='company')refreshBody();else if(route==='edoc')refreshBody()}
-ACT.expJson=async()=>{try{const w=await saveFile(`MaxWell-Yedek-${today()}.json`,backupJSON(),'application/json');toast(BR?`Yedek kaydedildi (${w})`:'Yedek indirildi')}catch(er){toast('Yedek alınamadı: '+(er.message||er),'err')}};
+ACT.expJson=async()=>{try{const w=await saveFile(`MaxWell-Yedek-${today()}.json`,backupJSON(),'application/json');savedToast('Yedek',w)}catch(er){toast('Yedek alınamadı: '+(er.message||er),'err')}};
 ACT.impJson=()=>$('#importFile').click();
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(er){toast('Dosya okunamadı: geçerli bir yedek değil.','err');return}
   if(!d||d.app!=='maxwell-proforma'){toast('Bu dosya bir MaxWell yedeği değil.','err');return}
@@ -1328,7 +1341,7 @@ function themePref(){try{const v=localStorage.getItem('mw-theme');return THEMES.
 function sysDark(){if(BR&&BR.isNight){try{return!!BR.isNight()}catch(e){}}return matchMedia('(prefers-color-scheme: dark)').matches}
 function applyTheme(){const p=themePref(),r=document.documentElement,t=p==='auto'?(BR&&BR.isNight?(sysDark()?'dark':'light'):''):p;
   if(t)r.dataset.theme=t;else delete r.dataset.theme;const dark=t?t==='dark':sysDark();
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#111111':'#F3F4F0');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#111111':'#F3F4F0');if(window.__ldApply)window.__ldApply(dark);
   if(DSK&&DSK.setTheme)try{DSK.setTheme(p)}catch(e){}if(BR&&BR.setDark)try{BR.setDark(dark)}catch(e){}
   const b=$('#thBtn');if(b){b.innerHTML=I['th_'+p];b.title='Tema: '+THEMES.find(x=>x[0]===p)[1]}renderThemePop()}
 function renderThemePop(){const p=themePref(),el=$('#thPop');if(!el)return;el.innerHTML=`<div class="who"><b>Görünüm</b><small>Bu cihazda geçerli</small></div>`+THEMES.map(([k,l,s])=>`<button class="opt${k===p?' on':''}" data-theme-set="${k}">${I['th_'+k]}<span>${l}${s?`<small style="display:block;color:var(--mute);font-size:12px;font-weight:400">${s}</small>`:''}</span></button>`).join('')}
@@ -1360,7 +1373,7 @@ ACT.viewPending=i=>{const f=pendView&&pendView[+i];if(f)showFile(f)};
 ACT.viewFile=async(id,b)=>{busy(b,'Açılıyor…');try{showFile(await loadFile(id))}catch(e){toast('Ek açılamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
 function showFile(f){if(/^image\//.test(f.mime)){const ret=MD.hidden?null:MD.innerHTML;if(ret){const w=document.createElement('div');w.id='imgPeek';w.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';w.innerHTML=`<img src="data:${f.mime};base64,${f.b64}" style="max-width:100%;max-height:100%;border-radius:8px" alt="">`;w.onclick=()=>w.remove();document.body.appendChild(w);return}
     modal(`<div class="mh"><h3>${esc(f.name||'Görsel')}</h3><button type="button" class="btn icon ghost" data-mclose aria-label="Kapat">${I.x}</button></div><div class="mb"><img class="imgv" src="data:${f.mime};base64,${f.b64}" alt=""></div><div class="mf"><span class="sp"></span><button class="btn" id="fDl">${I.dl} İndir</button></div>`,true);$('#fDl').onclick=()=>saveFile(safeName(f.name||'fis')+'.jpg',b64ToU8(f.b64),f.mime).catch(e=>toast(e.message,'err'));return}
-  saveFile(f.name||'belge',b64ToU8(f.b64),f.mime).then(w=>toast(BR?`Kaydedildi (${w})`:'İndirildi')).catch(e=>toast('Kaydedilemedi: '+e.message,'err'))}
+  saveFile(f.name||'belge',b64ToU8(f.b64),f.mime).then(w=>w===SHARED?0:toast(BR?`Kaydedildi (${w})`:'İndirildi')).catch(e=>toast('Kaydedilemedi: '+e.message,'err'))}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#imgPeek'))$('#imgPeek').remove()});
 
 /* ===== Okuma kütüphaneleri ===== */
@@ -1491,7 +1504,7 @@ async function receiptsPdfBuf(list,per,st){st=st||(()=>{});
     return await makePagesPDF(pages,'Harcama ve fiş dökümü '+per,(i,n)=>st(`PDF hazırlanıyor ${i+1}/${n}…`))}}
 ACT.receiptsPdf=async(_,b)=>{const list=expList();if(!list.length)return toast('Seçili dönemde harcama yok.','err');busy(b,'Hazırlanıyor…');
   try{const per=periodLabel(Q.ep),buf=await receiptsPdfBuf(list,per,t=>{b.textContent=t});
-    const w=await saveFile(safeName('Fisler '+per)+'.pdf',buf,'application/pdf');toast(BR?`PDF kaydedildi (${w})`:'PDF indirildi')}
+    const w=await saveFile(safeName('Fisler '+per)+'.pdf',buf,'application/pdf');savedToast('PDF',w)}
   catch(e){toast('PDF oluşturulamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
 function periodLabel(v){if(!v)return'Tüm tarihler';const o=periodOpts().find(x=>x[0]===v);return o?o[1]:v}
 
@@ -1571,7 +1584,9 @@ function nRefresh(force){if(!appOn)return;renderBell();const ev=nSchedule(),key=
 async function nDeliver(e){const fired=nFired();fired[e.id]=Date.now();try{localStorage.setItem('mw-nf',JSON.stringify(Object.fromEntries(Object.entries(fired).filter(([,t])=>t>Date.now()-60*864e5))))}catch(x){}
   if(BR&&BR.notifyNow){try{BR.notifyNow(e.title,e.body,e.route)}catch(x){}return}
   if(DSK&&DSK.notify){DSK.notify(e.title,e.body,e.route);return}
-  if('Notification'in window&&Notification.permission==='granted'){try{const n=new Notification(e.title,{body:e.body,icon:'icon-192.png',tag:e.id});n.onclick=()=>{window.focus();openRoute(e.route);n.close()}}catch(x){}}}
+  if('Notification'in window&&Notification.permission==='granted'){
+    try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg&&reg.showNotification){await reg.showNotification(e.title,{body:e.body,icon:'icon-192.png',badge:'icon-192.png',tag:e.id,data:{route:e.route||''}});return}}catch(x){}
+    try{const n=new Notification(e.title,{body:e.body,icon:'icon-192.png',tag:e.id});n.onclick=()=>{window.focus();openRoute(e.route);n.close()}}catch(x){}}}
 function nTick(){if(!appOn||!nset().on)return;const fired=nFired(),now=Date.now(),sod=new Date().setHours(0,0,0,0);for(const e of nSchedule())if(e.at<=now&&e.at>=sod&&!fired[e.id]&&(!BR||e.at<=schedAt))nDeliver(e)}
 setInterval(()=>{nTick();if(appOn)renderBell()},60000);
 function openRoute(r){if(!r||!appOn)return;const[a,b]=String(r).split(':');if(ROUTES[a])go(a,b||undefined)}
@@ -1580,7 +1595,7 @@ if(DSK&&DSK.onRoute)DSK.onRoute(r=>window.__openRoute(r));
 function notifPerm(){if(BR&&BR.notifyPermission){try{return String(BR.notifyPermission())}catch(e){return'default'}}if(DSK)return'granted';return'Notification'in window?Notification.permission:'unsupported'}
 async function askNotifPerm(){if(BR&&BR.requestNotify){try{BR.requestNotify()}catch(e){}return}if(!DSK&&'Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}}
 ACT.nSettings=()=>{$('#nPop').hidden=true;const s=nset(),perm=notifPerm();
-  openForm({title:'Bildirim ayarları',top:`<p class="hint" style="margin-top:0">Hangi konularda bildirim almak istediğinizi seçin. Bu ayarlar yalnızca bu cihazda geçerlidir; başka cihazlarda ayrıca seçilir.</p>${perm==='denied'?`<div class="alert">Bu cihazda bildirim izni kapalı. ${BR?'Telefon ayarları → Uygulamalar → MaxWell → Bildirimler bölümünden açın.':'Tarayıcının site ayarlarından bildirimlere izin verin.'}</div>`:perm==='default'?`<div class="alert info">Bildirim gösterebilmek için izin gerekiyor. Kaydet’e bastığınızda izin istenecek.</div>`:''}${plat()==='web'?'<p class="hint">Web sürümünde bildirimler yalnızca sayfa açıkken gelir.</p>':''}`,
+  openForm({title:'Bildirim ayarları',top:`<p class="hint" style="margin-top:0">Hangi konularda bildirim almak istediğinizi seçin. Bu ayarlar yalnızca bu cihazda geçerlidir; başka cihazlarda ayrıca seçilir.</p>${IOS&&!STANDALONE&&!BR?`<div class="alert info">iPhone’da bildirim için MaxWell’i önce ana ekrana ekleyin (Safari → ••• → Paylaş → Ana Ekrana Ekle) ve ana ekrandaki simgeden açın.</div>`:perm==='denied'?`<div class="alert">Bu cihazda bildirim izni kapalı. ${BR?'Telefon ayarları → Uygulamalar → MaxWell → Bildirimler bölümünden açın.':IOS?'iPhone Ayarlar → Bildirimler → MaxWell bölümünden açın.':'Tarayıcının site ayarlarından bildirimlere izin verin.'}</div>`:perm==='default'?`<div class="alert info">Bildirim gösterebilmek için izin gerekiyor. Kaydet’e bastığınızda izin istenecek.</div>`:''}${plat()==='web'?`<p class="hint">${IOS?'iPhone’da bildirimler uygulama açıkken ya da arka plandayken gelir; uygulama tamamen kapalıyken gelmez. Vadesi gelenler her açılışta zil simgesinde de görünür.':'Web sürümünde bildirimler yalnızca sayfa açıkken gelir.'}</p>`:''}`,
     fields:[{k:'on',l:'Bildirimleri göster',t:'check'},{k:'lead',l:'Kaç gün önceden haber verilsin',t:'select',o:[['0','Yalnızca vade günü'],['1','1 gün önce'],['2','2 gün önce'],['3','3 gün önce'],['5','5 gün önce'],['7','1 hafta önce']],blank:false},{k:'hour',l:'Bildirim saati',t:'select',o:[7,8,9,10,11,12,13,14,17].map(h=>[String(h),String(h).padStart(2,'0')+':00']),blank:false},
       {k:'_h',t:'info',full:1,html:()=>'<b style="display:block;margin-top:6px">Bildirim konuları</b>'},...NCATS.map(([k,l])=>({k:'c_'+k,l,t:'check',full:1,show:v=>!!v.on}))],
     data:{on:s.on,lead:String(s.lead),hour:String(s.hour),...Object.fromEntries(NCATS.map(([k])=>['c_'+k,s.cats[k]!==false]))},saveLabel:'Kaydet',
@@ -1591,8 +1606,8 @@ ACT.nTest=()=>{const e={id:'test'+Date.now(),title:'MaxWell Ön Muhasebe',body:'
 
 /* ===== Uygulama sürümü sayfası ===== */
 ROUTES.appver={t:'Sürüm ve Bildirimler',g:'Ayarlar',perm:'settings',r:()=>pageAppVer()};
-function pageAppVer(){return{head:head('Bu cihazdaki sürüm, yayındaki en son sürüm ve zorunlu güncelleme. Bildirim ayarları her cihazda ayrı yapılır.',btn('Güncellemeleri denetle','updCheck')+btn('Bildirim ayarları','nSettings')+btn('Deneme bildirimi','nTest')),body:()=>{const v=appVer(),min=S.minVersion||'',P={android:'Android uygulaması',desktop:'Windows programı',web:'Web sürümü'}[plat()];
-  const links=BUILD.repo?`<div class="kv"><span>Windows</span><a href="${relBase()}MaxWell-OnMuhasebe-Kurulum.exe" target="_blank" rel="noopener">MaxWell-OnMuhasebe-Kurulum.exe</a><span>Android</span><a href="${relBase()}MaxWell-OnMuhasebe.apk" target="_blank" rel="noopener">MaxWell-OnMuhasebe.apk</a><span>Web</span><a href="https://${esc(BUILD.repo.split('/')[0])}.github.io/${esc(BUILD.repo.split('/')[1])}/" target="_blank" rel="noopener">${esc(BUILD.repo.split('/')[0])}.github.io/${esc(BUILD.repo.split('/')[1])}</a></div>`:'<p class="hint">İndirme adresleri GitHub’da oluşturulan sürümlerde görünür.</p>';
+function pageAppVer(){return{head:head('Bu cihazdaki sürüm, yayındaki en son sürüm ve zorunlu güncelleme. Bildirim ayarları her cihazda ayrı yapılır.',btn('Güncellemeleri denetle','updCheck')+btn('Bildirim ayarları','nSettings')+btn('Deneme bildirimi','nTest')),body:()=>{const v=appVer(),min=S.minVersion||'',P=IOS&&plat()==='web'?(STANDALONE?'iPhone / iPad uygulaması':'iPhone / iPad, Safari'):{android:'Android uygulaması',desktop:'Windows programı',web:'Web sürümü'}[plat()];
+  const links=BUILD.repo?`<div class="kv"><span>Windows</span><a href="${relBase()}MaxWell-OnMuhasebe-Kurulum.exe" target="_blank" rel="noopener">MaxWell-OnMuhasebe-Kurulum.exe</a><span>Android</span><a href="${relBase()}MaxWell-OnMuhasebe.apk" target="_blank" rel="noopener">MaxWell-OnMuhasebe.apk</a><span>Web</span><a href="https://${esc(BUILD.repo.split('/')[0])}.github.io/${esc(BUILD.repo.split('/')[1])}/" target="_blank" rel="noopener">${esc(BUILD.repo.split('/')[0])}.github.io/${esc(BUILD.repo.split('/')[1])}</a><span>iPhone / iPad</span><b style="font-weight:500">Web adresini Safari’de açın → ••• → Paylaş → Ana Ekrana Ekle</b></div>`:'<p class="hint">İndirme adresleri GitHub’da oluşturulan sürümlerde görünür.</p>';
   return kpis([['Bu cihaz',esc(v||'bilinmiyor'),P],['Yayındaki son sürüm',esc(UPD.latest||'—'),UPD.err?'Denetlenemedi: '+esc(UPD.err):UPD.checked?'Denetlendi':'',hasUpd()?'acc':''],['Zorunlu en düşük sürüm',esc(min||'Yok'),min?'Daha eski cihazlar açılmaz':'Tüm sürümler çalışır']])+
     `<div class="card"><h3>Herkesi güncellemeye zorla</h3><p class="hint" style="margin-top:0">Yeni sürüm yayınlandığında bütün cihazlarda uyarı çıkar. Zorunlu yaparsanız eski sürümü kullanan cihazlar güncellenmeden açılmaz. Windows programı güncellemeyi kendisi indirip kurar; telefonda yeni APK indirilip üzerine kurulur.</p>
     <div class="row">${isAdmin()&&UPD.latest?`<button class="btn pri" data-act="forceUpd">${esc(UPD.latest)} sürümünü zorunlu yap</button>`:''}${isAdmin()&&min?'<button class="btn" data-act="unforceUpd">Zorunluluğu kaldır</button>':''}${!isAdmin()?'<span class="hint">Yalnızca yönetici değiştirebilir.</span>':''}</div></div>
@@ -1912,7 +1927,7 @@ function accBody(){const m=Q.acm,S1=monthDocs('sale',m).filter(docLive),P=monthD
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.aopt!==undefined)AOPT[t.dataset.aopt]=t.checked});
 function accSheets(m){const B=babsData(m),warn=accChecks(m).filter(c=>!c.ok&&!c.soft);const sh=[summarySheet(m,B,warn),invSheet('sale',m),invSheet('purchase',m),expSheet(m),vatSheet(m),babsSheet(m,'ba',B),babsSheet(m,'bs',B)];if(canView('cash'))sh.push(cashSheet(m));return sh}
 const accBase=m=>safeName(`${S.company.name||'MaxWell'} ${m} Muhasebe`);
-ACT.accXls=async(_,b)=>{const m=Q.acm||prevMonth();busy(b,'Hazırlanıyor…');try{const buf=await xlsxBuild(accSheets(m));const w=await saveFile(accBase(m)+'.xlsx',buf,XLSX_MIME);toast(BR?`Excel kaydedildi (${w})`:'Excel indirildi')}catch(e){toast('Excel hazırlanamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
+ACT.accXls=async(_,b)=>{const m=Q.acm||prevMonth();busy(b,'Hazırlanıyor…');try{const buf=await xlsxBuild(accSheets(m));const w=await saveFile(accBase(m)+'.xlsx',buf,XLSX_MIME);savedToast('Excel',w)}catch(e){toast('Excel hazırlanamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
 ACT.accZip=async(_,b)=>{const m=Q.acm||prevMonth(),base=accBase(m),files=[],st=t=>{b.textContent=t};busy(b,'Hazırlanıyor…');
   try{if(AOPT.xls){st('Excel hazırlanıyor…');files.push({name:`${m} Muhasebe listeleri.xlsx`,data:await xlsxBuild(accSheets(m)),store:true})}
     const E=monthExp(m);if(AOPT.rcp&&E.length){files.push({name:`${m} Fişler ve harcamalar.pdf`,data:await receiptsPdfBuf(E,monLabel(m),st),store:true})}
@@ -1920,7 +1935,7 @@ ACT.accZip=async(_,b)=>{const m=Q.acm||prevMonth(),base=accBase(m),files=[],st=t
         files.push({name:`Alış faturaları/${d.date} ${safeName(partyOf(d).name).slice(0,40)} ${safeName(d.no||'')}${d.fileIds.length>1?' ('+(d.fileIds.indexOf(id)+1)+')':''}.${ext}`,data:b64ToU8(f.b64),store:/pdf|png|jpe?g|webp/.test(ext)})}catch(e){}}}}
     if(AOPT.sal){const L=monthDocs('sale',m).filter(docLive);let k=0;for(const d of L){k++;st(`Satış faturaları ${k}/${L.length}…`);try{files.push({name:`Satış faturaları/${safeName(d.no||d.id)} ${safeName(partyOf(d).name).slice(0,40)}.pdf`,data:await makePDF(docHTML(d),d.no||''),store:true})}catch(e){}}}
     const v=vatSum(m),B=babsData(m);files.push({name:'OKUBENI.txt',data:`${S.company.name||''} — ${monLabel(m)} muhasebe paketi\r\nHazırlayan: ${(me&&me.name)||''}, ${dmy(today())}\r\n\r\nSatış faturası: ${monthDocs('sale',m).filter(docLive).length}\r\nAlış faturası: ${monthDocs('purchase',m).filter(docLive).length}\r\nHarcama / fiş: ${E.length}\r\nHesaplanan KDV: ${f2(v.outT)} TL\r\nİndirilecek KDV: ${f2(v.inT)} TL\r\n${v.pay>0?'Ödenecek KDV: '+f2(v.pay):'Devreden KDV: '+f2(v.carry)} TL\r\nBa bildirilecek cari: ${B.ba.filter(x=>x.over).length}\r\nBs bildirilecek cari: ${B.bs.filter(x=>x.over).length}\r\n\r\nAyrıntılar Excel dosyasındadır. Bu paket MaxWell Ön Muhasebe ile hazırlanmıştır.\r\n`});
-    st('Paketleniyor…');const zip=await zipBuild(files);const w=await saveFile(base+'.zip',zip,'application/zip');toast(BR?`Paket kaydedildi (${w})`:'Paket indirildi');auditNow('create','settings',`Muhasebeci paketi hazırlandı: ${monLabel(m)}`)}
+    st('Paketleniyor…');const zip=await zipBuild(files);const w=await saveFile(base+'.zip',zip,'application/zip');savedToast('Paket',w);auditNow('create','settings',`Muhasebeci paketi hazırlandı: ${monLabel(m)}`)}
   catch(e){toast('Paket hazırlanamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
 
 /* --- Ba-Bs sayfası --- */
@@ -1936,7 +1951,7 @@ function babsBody(pr){const B=babsData(Q.bbm),ba=B.ba.filter(x=>x.over),bs=B.bs.
   return kpis([['Form Ba — bildirilecek',String(ba.length)+' cari',money(ba.reduce((a,x)=>a+x.amt,0)),'k-orange'],['Form Bs — bildirilecek',String(bs.length)+' cari',money(bs.reduce((a,x)=>a+x.amt,0)),'k-blue'],['Vergi numarası eksik',String([...ba,...bs].filter(x=>!x.tax).length),'',[...ba,...bs].some(x=>!x.tax)?'warn':'']])+
     `<div class="g2c">${sec('ba','Form Ba — mal ve hizmet alımları',ba)}${sec('bs','Form Bs — mal ve hizmet satışları',bs)}</div>${lim}<p class="hint">Ba-Bs formları yalnızca bilanço esasına göre defter tutanlar için zorunludur ve muhasebeciniz tarafından verilir; bu liste kontrol içindir. Kağıt fatura, yazar kasa fişi, gider pusulası ve e-dekont olmayan kira ödemeleri dahildir. Satış faturalarında e-Fatura / e-Arşiv seçiliyse ya da ETTN girilmişse belge elektronik sayılır.</p>`}
 ACT.babsLim=()=>{const v=num(($('#bbLim')||{}).value);if(v<=0)return toast('Geçerli bir tutar yazın.','err');const old=clone(S);S.babsLimit=String(v);if(SD)SD.babsLimit=S.babsLimit;putSettings(old);toast('Bildirim sınırı kaydedildi');refreshBody()};
-ACT.babsXls=async(_,b)=>{const m=Q.bbm,B=babsData(m);busy(b,'Hazırlanıyor…');try{const buf=await xlsxBuild([babsSheet(m,'ba',B),babsSheet(m,'bs',B)]);const w=await saveFile(safeName(`Ba-Bs ${m}`)+'.xlsx',buf,XLSX_MIME);toast(BR?`Excel kaydedildi (${w})`:'Excel indirildi')}catch(e){toast('Excel hazırlanamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
+ACT.babsXls=async(_,b)=>{const m=Q.bbm,B=babsData(m);busy(b,'Hazırlanıyor…');try{const buf=await xlsxBuild([babsSheet(m,'ba',B),babsSheet(m,'bs',B)]);const w=await saveFile(safeName(`Ba-Bs ${m}`)+'.xlsx',buf,XLSX_MIME);savedToast('Excel',w)}catch(e){toast('Excel hazırlanamadı: '+(e.message||e),'err')}finally{unbusy(b)}};
 ACT.babsPrint=()=>printHTML(reportHTML('BA-BS KONTROL LİSTESİ','FORM BA / BS',[['Dönem',monLabel(Q.bbm)],['Sınır',f2(num(S.babsLimit)||5000)+' TL'],['Tarih',dmy(today())]],babsBody(true)),'Ba-Bs');
 
 Object.assign(I,{lock:SV('<rect x="4.5" y="9" width="11" height="8" rx="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),hist:SV('<path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6"/><path d="M3.5 3.5v3h3M10 6.5V10l2.5 1.6"/>')});
@@ -1953,7 +1968,7 @@ function renderBnav(){const el=$('#bnav');if(!el||!appOn)return;const items=BN.f
 $('#bnav').addEventListener('click',e=>{const b=e.target.closest('[data-bn]');if(!b)return;const k=b.dataset.bn;if(k==='menu'){openSide();return}if(k===route){$('#page').scrollTo({top:0,behavior:'smooth'});return}go(k)});
 const BACKR={doc:()=>cur?KIND[cur.kind].route:'dash',contact:()=>Q.contactBack||'customers',account:()=>'accounts'};
 $('#tbBack').innerHTML=I.back;$('#tbBack').onclick=()=>{const f=BACKR[route];if(f)go(f())};
-function mobChrome(){const app=$('#app');if(!app)return;app.dataset.r=route;app.classList.toggle('subr',!!BACKR[route]);renderBnav();
+function mobChrome(){const app=$('#app');if(!app)return;app.dataset.r=route;app.classList.toggle('subr',!!BACKR[route]);renderBnav();iosDash();
   const fab=$('#fab');fab.hidden=true;fab.onclick=null;$$('.fabbed').forEach(x=>x.classList.remove('fabbed'));
   if(route==='dash'||route==='doc')return;const pb=$('.ph .pbtns .btn.pri');if(!pb)return;
   const txt=pb.textContent.trim(),plus=/^\+/.test(txt),ic=pb.querySelector('svg');fab.innerHTML=`${plus?I.plus:ic?ic.outerHTML:''}<span>${esc(txt.replace(/^\+\s*/,''))}</span>`;fab.hidden=false;fab.onclick=()=>pb.click();pb.classList.add('fabbed')}
@@ -1967,6 +1982,18 @@ function moreSheet(){const tb=$('#tbtns');if(!tb)return;const items=[];
 function sheet(title,items){modal(`<div class="sh-h"><b>${esc(title)}</b></div><div class="sh-l">${items.map((x,i)=>`<button type="button" class="shi${x.danger?' danger':''}" data-shi="${i}">${esc(x.l)}</button>`).join('')}</div><div class="sh-f"><button type="button" class="btn" data-mclose>Vazgeç</button></div>`,'sheet');
   $$('[data-shi]',MD).forEach(b=>b.onclick=()=>{const it=items[+b.dataset.shi];closeModal();setTimeout(()=>it.f(),30)})}
 document.addEventListener('click',e=>{if(e.target.closest('#mMore'))moreSheet();else if(e.target.closest('#mSave')){const b=$('#btnSave');if(b)b.click()}});
+
+/* ===== iPhone / iPad: ana ekrana ekleme yardımı, bildirim tıklaması ===== */
+Object.assign(I,{ishare:SV('<path d="M10 2.8v10M6.6 6.2 10 2.8l3.4 3.4"/><path d="M6.6 8.8H5v8.4h10V8.8h-1.6"/>')});
+const IOSK='mw-ios-hint';
+function iosHintOn(){if(!IOS||STANDALONE||BR||DSK)return false;try{return!localStorage.getItem(IOSK)}catch(e){return true}}
+function iosHintHTML(){return`<div class="ioshint" role="note"><div class="ih-t"><span class="ih-ic"><img src="apple-touch-icon.png" alt=""></span><b>MaxWell’i iPhone’a uygulama olarak ekleyin</b><button type="button" class="btn icon ghost" data-act="iosHide" aria-label="Kapat">${I.x}</button></div>
+<ol><li>Safari’de adres çubuğunun yanındaki <b>•••</b> düğmesine, sonra <b>Paylaş</b>’a dokunun <span class="ih-i">${I.ishare}</span><small>Eski iOS sürümlerinde Paylaş düğmesi doğrudan alttadır.</small></li><li>Aşağı kaydırıp <b>Ana Ekrana Ekle</b>’yi seçin; web uygulaması olarak açma seçeneği açık kalsın, <b>Ekle</b>’ye dokunun.</li><li>MaxWell’i ana ekrandaki simgeden açın ve bir kez giriş yapın.</li></ol>
+<p>Ana ekrandan açınca tam ekran çalışır, girişiniz hatırlanır ve bildirimlere izin verebilirsiniz.</p></div>`}
+function iosDash(){if(route==='dash'&&iosHintOn()&&!$('#page>.ioshint')){const pb=$('#pbody');if(pb)pb.insertAdjacentHTML('beforebegin',iosHintHTML())}}
+ACT.iosHide=()=>{try{localStorage.setItem(IOSK,'1')}catch(e){}$$('.ioshint').forEach(x=>x.remove())};
+document.documentElement.classList.toggle('ios',IOS);document.documentElement.classList.toggle('standalone',STANDALONE);
+if('serviceWorker'in navigator&&!BR)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.route)window.__openRoute(e.data.route)});
 
 /* ===== boot ===== */
 window.__back=()=>{if(!$('#dlg').hidden){$('#dlgNo').click();return true}if(!MD.hidden){closeModal();return true}if(!$('#umPop').hidden){$('#umPop').hidden=true;return true}if($('#app').classList.contains('so')){closeSide();return true}
